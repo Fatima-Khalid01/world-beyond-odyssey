@@ -46,58 +46,39 @@ const AQ = [
  ["What is a Gno realm?",["A persistent on-chain package","A browser tab","A private key"],0,"A realm is a package with persistent state on Gno.land."],
  ["Why verify a transaction on chain?",["A click is not proof of success","To change the screen colour","To reveal a seed phrase"],0,"Only chain confirmation and state verification prove the action succeeded."]
 ];
-let academyWorld=0, academyLesson=0, academyScore=0, academyAsked=0;
-function academyOpen(){
- const panel=document.getElementById("academy"); if(!panel)return;
- panel.hidden=false; if(window.game)window.game.state.open=true; document.getElementById("book").hidden=true;
- document.getElementById("puzzle").hidden=true; document.getElementById("win").hidden=true;
- document.getElementById("academyWorld").innerHTML=ACADEMY.map((w,i)=>'<button data-world="'+i+'">'+w.world+'</button>').join("");
- document.querySelectorAll("[data-world]").forEach(b=>b.onclick=()=>{academyWorld=+b.dataset.world;academyLesson=0;academyRender();});
- academyRender();
-}
+let academyWorld=0, academyLesson=0, academyScore=0, academyAnswered=false;
+const $a=id=>document.getElementById(id);
+function academyOpen(){const p=$a("academy");$a("start").hidden=true;p.hidden=false;if(window.game)window.game.state.open=true;$a("book").hidden=true;$a("puzzle").hidden=true;$a("win").hidden=true;academyRender();}
 function academyRender(){
- const w=ACADEMY[academyWorld], lesson=w.lessons[academyLesson];
- document.querySelectorAll("[data-world]").forEach((b,i)=>b.classList.toggle("active",i===academyWorld));
- const total=ACADEMY.reduce((n,x)=>n+x.lessons.length,0);
- const before=ACADEMY.slice(0,academyWorld).reduce((n,x)=>n+x.lessons.length,0);
- document.getElementById("academyProgressFill").style.width=((before+academyLesson+1)/total*100)+"%";
- document.getElementById("academyTitle").textContent=w.world+" · "+(academyLesson+1)+"/"+w.lessons.length;
- document.getElementById("academyLessonName").textContent=lesson[0];
- document.getElementById("academyExplain").textContent=lesson[1];
- document.getElementById("academyCode").textContent=lesson[2];
- document.getElementById("academyTip").textContent=lesson[3];
- document.getElementById("academyPrev").disabled=academyLesson===0;
- document.getElementById("academyNext").textContent=academyLesson===w.lessons.length-1?"Quiz time":"Next lesson";
+ const w=ACADEMY[academyWorld],l=w.lessons[academyLesson];
+ $a("academyWorld").innerHTML=ACADEMY.map((x,i)=>'<button type="button" data-world="'+i+'">'+["🌱","🔮","🏛️"][i]+" "+x.world+"</button>").join("");
+ $a("academyWorld").querySelectorAll("[data-world]").forEach(b=>{b.classList.toggle("active",+b.dataset.world===academyWorld);b.onclick=()=>{academyWorld=+b.dataset.world;academyLesson=0;academyShowStudy();academyRender();};});
+ const total=ACADEMY.reduce((n,x)=>n+x.lessons.length,0),before=ACADEMY.slice(0,academyWorld).reduce((n,x)=>n+x.lessons.length,0);
+ $a("academyProgressFill").style.width=((before+academyLesson+1)/total*100)+"%";
+ $a("academyTitle").textContent=w.world+" · Lesson "+(academyLesson+1)+" of "+w.lessons.length;
+ $a("academyLessonName").textContent=l[0];$a("academyExplain").textContent=l[1];$a("academyCode").textContent=l[2];$a("academyTip").textContent="✨ Remember: "+l[3];
+ $a("academyPrev").disabled=academyLesson===0;$a("academyNext").textContent="Next · Knowledge check";
 }
-function academyQuiz(){
- const q=AQ[academyAsked%AQ.length]; document.getElementById("academyQuizQ").textContent=q[0];
- document.getElementById("academyAnswers").innerHTML=q[1].map((a,i)=>'<button data-answer="'+i+'">'+a+'</button>').join("");
- document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{
-  const ok=+b.dataset.answer===q[2]; if(ok)academyScore++;
-  document.getElementById("academyFeedback").textContent=(ok?"Correct! ":"Not quite. ")+q[3]+"  Score: "+academyScore+"/"+(academyAsked+1);
-  academyAsked++; document.getElementById("academyNextQ").hidden=false;
-  document.querySelectorAll("[data-answer]").forEach(x=>x.disabled=true);
+function academyShowStudy(){$a("academyStudy").hidden=false;$a("academyQuizBox").hidden=true;$a("academyFeedback").textContent="";$a("academyNextQ").hidden=true;}
+function academyShowQuiz(){
+ const l=ACADEMY[academyWorld].lessons[academyLesson],all=ACADEMY.flatMap(w=>w.lessons).filter(x=>x[0]!==l[0]);
+ const opts=[l[3],all[(academyLesson+academyWorld)%all.length][3],all[(academyLesson+academyWorld+5)%all.length][3]];
+ const correct=opts.indexOf(l[3]);$a("academyStudy").hidden=true;$a("academyQuizBox").hidden=false;
+ $a("academyQuizQ").textContent='Which statement best explains "'+l[0]+'"?';
+ $a("academyAnswers").innerHTML=opts.map((x,i)=>'<button type="button" data-answer="'+i+'">'+x+'</button>').join("");
+ $a("academyFeedback").textContent="Choose the best explanation to complete this lesson.";
+ $a("academyNextQ").hidden=true;academyAnswered=false;
+ $a("academyAnswers").querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{if(academyAnswered)return;academyAnswered=true;const ok=+b.dataset.answer===correct;if(ok)academyScore++;
+  $a("academyFeedback").textContent=(ok?"✦ Correct! ":"Not quite. ")+l[3]+"  ·  Total correct: "+academyScore;
+  $a("academyAnswers").querySelectorAll("button").forEach(x=>{x.disabled=true;if(+x.dataset.answer===correct)x.style.borderColor="#e7c477";});
+  $a("academyNextQ").hidden=false;$a("academyNextQ").textContent=academyLesson===ACADEMY[academyWorld].lessons.length-1?"Finish this world":"Continue learning";
  });
- document.getElementById("academyNextQ").hidden=true;
 }
+function academyAdvance(){if(academyLesson<ACADEMY[academyWorld].lessons.length-1){academyLesson++;academyRender();academyShowStudy();}
+ else{$a("academyStudy").hidden=false;$a("academyQuizBox").hidden=true;$a("academyExplain").textContent="You completed "+ACADEMY[academyWorld].world+"! Choose another learning world above to continue."; $a("academyLessonName").textContent="World complete ✨";$a("academyCode").textContent="";$a("academyTip").textContent="Your progress through the lessons is reflected in the learning path.";}}
 document.addEventListener("DOMContentLoaded",()=>{
- const panel=document.getElementById("academy"); if(!panel)return;
- const academyButton=document.getElementById("academyBtn");
- if(academyButton)academyButton.onclick=academyOpen;
- window.openOdysseyAcademy=academyOpen;
- document.getElementById("academyClose").onclick=()=>{
-  panel.hidden=true;
-  if(window.game){
-   if(window.game.state.won){document.getElementById("win").hidden=false;window.game.state.open=true;}
-   else window.game.state.open=false;
-  }
- };
- document.getElementById("academyPrev").onclick=()=>{academyLesson--;academyRender();};
- document.getElementById("academyNext").onclick=()=>{
-  if(academyLesson<ACADEMY[academyWorld].lessons.length-1){academyLesson++;academyRender();}
-  else {document.getElementById("academyStudy").hidden=true;document.getElementById("academyQuizBox").hidden=false;academyQuiz();}
- };
- document.getElementById("academyNextQ").onclick=()=>{academyQuiz();};
- document.getElementById("academyQuizBtn").onclick=()=>{panel.hidden=false;document.getElementById("academyStudy").hidden=true;document.getElementById("academyQuizBox").hidden=false;academyQuiz();};
- document.getElementById("winAcademy").onclick=()=>{document.getElementById("win").hidden=true;academyOpen();};
+ $a("learnFirst").onclick=academyOpen;const ab=$a("academyBtn");if(ab)ab.onclick=academyOpen;window.openOdysseyAcademy=academyOpen;
+ $a("academyClose").onclick=()=>{const p=$a("academy");p.hidden=true;if(window.game){if(window.game.state.won){$a("win").hidden=false;window.game.state.open=true;}else if(window.game.state.playing)window.game.state.open=false;else{$a("start").hidden=false;window.game.state.open=false;}}else $a("start").hidden=false;};
+ $a("academyPrev").onclick=()=>{if(academyLesson>0){academyLesson--;academyRender();academyShowStudy();}};
+ $a("academyNext").onclick=academyShowQuiz;$a("academyNextQ").onclick=academyAdvance;$a("academyQuizBtn").onclick=academyShowQuiz;
 });
