@@ -12,7 +12,26 @@
  h2{margin:0 0 8px;font:600 30px/1.2 Georgia,serif;letter-spacing:.04em;color:#ffe2b8;text-shadow:0 0 24px #ff9d7a66}
  #hud{position:fixed;left:16px;top:14px;background:#0e0b26b0;border:1px solid #ffffff22;border-radius:12px;padding:8px 14px}
  #dots{display:flex;gap:6px;margin-top:4px} #dots i{width:20px;height:7px;border-radius:4px}
- #academyBtn{background:linear-gradient(90deg,#5c8cff,#a05cf0);border:0;font-weight:600} #academy .academy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} #academy button{margin:4px} #academy pre{white-space:pre-wrap} #restart,#bookBtn{margin:6px 0 0;padding:3px 10px;font-size:12px}
+ #academyBtn{background:linear-gradient(90deg,#5c8cff,#a05cf0);border:0;font-weight:600}
+ #academy{width:min(760px,95vw);background:radial-gradient(ellipse at 50% 0%,#44316f 0%,#1b153d 48%,#0b0920 100%);border:1px solid #c7a7ff66}
+ #academy h2{font-size:32px} #academyWorld{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+ #academyWorld button{flex:1;min-width:130px;margin:0;background:#ffffff12}
+ #academyWorld button.active{background:#8c65d9;border-color:#e4cfff}
+ #academyStudy,#academyQuizBox{padding:16px;background:#ffffff0b;border:1px solid #ffffff1c;border-radius:14px}
+ #academy .academy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #academy button{margin:4px} #academy pre{white-space:pre-wrap}
+ #academy #academyAnswers button{width:100%;margin:0;text-align:left}
+ #academy #academyAnswers button:disabled{opacity:1;cursor:default}
+ #academy #academyFeedback{min-height:28px;color:#ffe0a8}
+ #academyProgress{height:7px;background:#ffffff20;border-radius:8px;overflow:hidden;margin:10px 0}
+ #academyProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#63d7ff,#c69aff);transition:width .25s}
+ #restart,#bookBtn{margin:6px 0 0;padding:3px 10px;font-size:12px}
+ #win{width:min(650px,94vw);text-align:center;background:radial-gradient(ellipse at 50% 0%,#73522d 0%,#24183e 55%,#0d0a22 100%);border:1px solid #ffe0a888;box-shadow:0 0 70px #ffd76a33,0 24px 70px #000b}
+ #win h2{font-size:38px;color:#ffe7a8;text-shadow:0 0 28px #ffbf45aa}
+ .treasure-art{font-size:64px;line-height:1.25;filter:drop-shadow(0 0 20px #ffd76a);animation:treasurePulse 2s ease-in-out infinite}
+ @keyframes treasurePulse{50%{transform:translateY(-7px) scale(1.06);filter:drop-shadow(0 0 34px #fff0a0)}}
+ #win p{max-width:490px;margin:12px auto;color:#e7dcff}
+ @media(max-width:560px){#academy .academy-grid{grid-template-columns:1fr} #academy{padding:16px}}
  #banner{position:fixed;left:50%;top:18%;transform:translate(-50%,-8px);text-align:center;opacity:0;transition:.4s;pointer-events:none;width:94vw;text-shadow:0 2px 12px #000}
  #banner.on{opacity:1;transform:translate(-50%,0)} #banner b{display:block;font:600 34px Georgia,serif;color:#ffe2b8} #banner span{font-size:17px}
  #book h3{margin:14px 0 2px;color:#ffc9a8} #book p{margin:0;white-space:pre-line}
@@ -36,8 +55,9 @@
 
 <div id="academy" class="panel" hidden>
  <h2>Odyssey Academy</h2>
- <p>Explore Go, Crypto/Web3 and Gno. Learn a concept, study its example, then test what you know.</p>
+ <p>Learn one small concept at a time. Study the example, then answer a quick knowledge check.</p>
  <div id="academyWorld"></div>
+ <div id="academyProgress"><i id="academyProgressFill"></i></div>
  <section id="academyStudy">
   <h3 id="academyTitle"></h3><h3 id="academyLessonName"></h3>
   <p id="academyExplain"></p><pre id="academyCode"></pre><p id="academyTip"></p>
@@ -56,7 +76,7 @@
  <p>Eight floating islands. Eight hidden keys. Eight locked gates.<br>Find each key, solve the code puzzle, and claim the treasure in the great hall.</p>
  <p id="loading">Building the world...</p>
  <button id="guest" disabled>Play without a wallet</button>
- <p><small>Wallet signing is being rebuilt. For now, explore in practice mode. No terminal commands or secret phrases are needed.</small></p>
+ <p><small>Practice mode is available now. On-chain mode will appear only after the Gno realm is deployed and Adena signing is verified. Never enter a seed phrase or private key here.</small></p>
  <input id="addr" hidden placeholder="g1..." autocomplete="off">
  <p id="startMsg" hidden></p>
  <button id="enter" hidden disabled>Enter and save my progress</button>
@@ -64,10 +84,13 @@
 </div>
 
 <div id="win" class="panel" hidden>
- <h2>The treasure is yours</h2>
+ <div class="treasure-art" aria-hidden="true">✧ 💎 ✧</div>
+ <h2>The World Beyond is yours</h2>
+ <p><b>THE TREASURE HAS BEEN FOUND</b></p>
+ <p>You crossed all eight realms, found every key and opened the final hall.</p>
  <p>Gold collected: <b id="score"></b></p>
- <p>You opened all eight gates. You now know variables, types, conditions, loops, functions, slices, pointers and how a Gno realm remembers state.</p>
- <button id="again">Play again</button><button id="look">Look around</button>
+ <p><small>Practice journey complete · On-chain rewards unlock after the Gno realm and wallet integration are live.</small></p>
+ <button id="again">Begin a new journey</button><button id="winAcademy">Visit the Academy</button><button id="look">Stay in the great hall</button>
 </div>
 
 <div id="puzzle" class="panel" hidden>
