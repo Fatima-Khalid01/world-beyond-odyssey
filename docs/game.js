@@ -163,8 +163,9 @@ function buildHall() {                     // the great hall behind the last gat
   }
   for (const s of [-1,1]) { prop("table_long_decorated_A", s*7.6, END+4, 1.2, Math.PI/2, 1.8); prop("coin_stack_large", s*2.8, END-6, 1, s, 0.8); }
   prop("chest_gold", 0, END-5.5, 2.2, 0, 1.4);
-  treasureGlow = add(new THREE.PointLight(0xffd76a, 0, 30), new THREE.MeshBasicMaterial(), 0, 4, END-5.5);
+  treasureGlow = new THREE.PointLight(0xffd76a, 0, 30);
   treasureGlow.position.set(0, 4, END-5.5);
+  scene.add(treasureGlow);
   beam(0, END-5.5, 0xffd76a, 14);
   place("building_castle_blue", 0, -2, END-26, 24);
   for (const s of [-1,1]) place("building_tower_B_blue", s*17, -1, END-12, 17);
