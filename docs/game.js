@@ -388,7 +388,7 @@ function check() {
 
 
 function start() {
-  cam.yaw = 0; state.playing = true; $("start").hidden = true; document.activeElement.blur();
+  cam.yaw = 0; state.playing = true; $("start").hidden = true; document.activeElement.blur();\n  if(state.learning){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
   if(state.learning){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
   audio = new (window.AudioContext || window.webkitAudioContext)();
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
