@@ -12,6 +12,10 @@
  h2{margin:0 0 8px;font:600 30px/1.2 Georgia,serif;letter-spacing:.04em;color:#ffe2b8;text-shadow:0 0 24px #ff9d7a66}
  #hud{position:fixed;left:16px;top:14px;background:#0e0b26b0;border:1px solid #ffffff22;border-radius:12px;padding:8px 14px}
  #dots{display:flex;gap:6px;margin-top:4px} #dots i{width:20px;height:7px;border-radius:4px}
+ #hud{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:calc(100vw - 24px);font-size:13px}
+ #hud #dots{margin:0}
+ #hud button{margin:0;padding:7px 12px;font-size:12px;background:#ffffff12}
+ #hud button:hover{background:#ffffff25}
  #academyBtn{background:linear-gradient(90deg,#5c8cff,#a05cf0);border:0;font-weight:600}
  #academy{width:min(760px,95vw);background:radial-gradient(ellipse at 50% 0%,#44316f 0%,#1b153d 48%,#0b0920 100%);border:1px solid #c7a7ff66}
  #academy h2{font-size:32px} #academyWorld{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
@@ -31,6 +35,11 @@
  .treasure-art{font-size:64px;line-height:1.25;filter:drop-shadow(0 0 20px #ffd76a);animation:treasurePulse 2s ease-in-out infinite}
  @keyframes treasurePulse{50%{transform:translateY(-7px) scale(1.06);filter:drop-shadow(0 0 34px #fff0a0)}}
  #win p{max-width:490px;margin:12px auto;color:#e7dcff}
+ .win-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px}
+ .win-actions button{margin:0;min-width:190px}
+ #winAcademy{background:linear-gradient(100deg,#e8b75d,#bd7b39);color:#21152a;border:0;font-weight:700}
+ #again{background:#ffffff12;border:1px solid #ffffff35;font-weight:600}
+ #tip{font-size:13px;letter-spacing:.01em}
  @media(max-width:560px){#academy .academy-grid{grid-template-columns:1fr} #academy{padding:16px}}
  #banner{position:fixed;left:50%;top:18%;transform:translate(-50%,-8px);text-align:center;opacity:0;transition:.4s;pointer-events:none;width:94vw;text-shadow:0 2px 12px #000}
  #banner.on{opacity:1;transform:translate(-50%,0)} #banner b{display:block;font:600 34px Georgia,serif;color:#ffe2b8} #banner span{font-size:17px}
@@ -48,7 +57,7 @@
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div>Gold <b id="coins">0</b> &nbsp; <span id="key"></span><br><button id="bookBtn">Lesson book (B)</button> <button id="academyBtn">Academy</button> <button id="restart">Start again</button></div>
+<div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div>Gold <b id="coins">0</b> &nbsp; <span id="key"></span><br><button id="bookBtn">Lesson book (B)</button> <button id="academyBtn">Academy</button> </div>
 <div id="banner"></div>
 <div id="book" class="panel" hidden><h2>Lesson book</h2><div id="chapters"></div><button id="bookClose">Close</button></div>
 <div id="tip"></div>
@@ -89,8 +98,8 @@
  <p><b>THE TREASURE HAS BEEN FOUND</b></p>
  <p>You crossed all eight realms, found every key and opened the final hall.</p>
  <p>Gold collected: <b id="score"></b></p>
- <p><small>Practice journey complete · On-chain rewards unlock after the Gno realm and wallet integration are live.</small></p>
- <button id="again">Begin a new journey</button><button id="winAcademy">Visit the Academy</button><button id="look">Stay in the great hall</button>
+ <p><small>Practice journey complete. Your next stop is the Odyssey Academy, where the ideas behind your adventure become real skills.</small></p>
+ <div class="win-actions"><button id="winAcademy">Continue to the Academy</button><button id="again">Play again</button></div>
 </div>
 
 <div id="puzzle" class="panel" hidden>
