@@ -8,12 +8,12 @@ A first-person fantasy adventure for learning **Go, Crypto/Web3 and Gno** throug
 
 - Original game logic and eight puzzle chambers copied into this repository.
 - Gno realm package and its tests copied into `realm/`.
-- **Odyssey Academy** added to the game UI:
+- **Odyssey Academy** now has a clearer study layout, topic tabs, lesson progress indicator, and quiz feedback:
   - Go foundations: variables, types, operators, conditions, loops, functions, slices, maps, structs, pointers, interfaces and errors.
   - Crypto/Web3: blockchain basics, keys, wallets, transactions, smart contracts, gas, consensus, hashing and security.
   - Gno: realms, persistent state, caller validation, determinism and testing.
   - Knowledge-check quizzes with explanations.
-- The Academy pauses movement while it is open.
+- - The final treasure screen now has a dedicated completion reveal, a warm treasure glow, and a direct route to the Academy.
 
 ## Run locally
 
@@ -28,7 +28,7 @@ Then open `http://localhost:8000`.
 
 ## Important status
 
-This is an active migration and upgrade, not a finished hackathon release. The original binary 3D model/texture assets and Three.js vendor files still need to be migrated and verified. The current copied wallet flow is not yet a finished Adena signing integration. Do not treat the existing realm address or network configuration as proof of a live deployment.
+This is an active migration and upgrade, not a finished hackathon release. The 3D assets and Three.js runtime have been copied into this repository. The browser game is currently playable in practice mode. Adena wallet signing is NOT yet integrated, and the Gno realm address/network configuration has not been verified as a live deployment. On-chain progress and rewards must not be claimed until the realm is tested and deployed and wallet transactions are confirmed.
 
 ## Safety
 
