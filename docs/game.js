@@ -364,9 +364,8 @@ $("check").onclick = check;
 $("close").onclick = closePuzzle;
 $("hintBtn").onclick = () => $("msg").textContent = CHAMBERS[state.solved].hint;
 $("bookBtn").onclick = openBook; $("bookClose").onclick = closeBook;
-$("again").onclick = $("restart").onclick = () => location.reload();
-$("look").onclick = () => { $("win").hidden = true; state.open = false; };
-$("winAcademy").onclick = () => { $("win").hidden = true; $("academyBtn").click(); };
+$("again").onclick = () => location.reload();
+$("winAcademy").onclick = () => { $("win").hidden = true; window.openOdysseyAcademy?.(); };
 
 addEventListener("keydown", e => {
   if (e.code === "Escape") { if (!$("puzzle").hidden) closePuzzle(); if (!$("book").hidden) closeBook(); return; }
