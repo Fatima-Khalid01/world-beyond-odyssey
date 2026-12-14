@@ -93,7 +93,7 @@ function beam(x, z, c, h = 9) {           // soft pillar of light marking a key 
     { color: c, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide }), x, h/2, z);
 }
 
-const gates = [], keyItems = [], coins = [], spin = [], flames = [];
+const gates = [], keyItems = [], coins = [], spin = [], flames = [], learningScrolls = [];
 let treasureGlow;
 const GROUND = [0x4f8f6a, 0x5ea35c, 0x8a8f74, 0x3f7d5c, 0x9a8570, 0x6d78a8, 0x8a6f96, 0x7b7fa8];
 
@@ -171,8 +171,18 @@ function buildHall() {                     // the great hall behind the last gat
   for (const s of [-1,1]) place("building_tower_B_blue", s*17, -1, END-12, 17);
 }
 
+
+function buildLearningScrolls(){
+ const paper=new THREE.MeshStandardMaterial({color:0xf4dba6,roughness:0.88});
+ const gold=new THREE.MeshStandardMaterial({color:0xc99b55,metalness:0.5,roughness:0.35});
+ const halo=new THREE.MeshBasicMaterial({color:0xffd77a,transparent:true,opacity:0.4});
+ const spots=[{x:-5.2,z:3.8,world:0,label:'Go Foundations'},{x:5.2,z:7.5,world:1,label:'Crypto & Web3'},{x:0,z:13.2,world:2,label:'Gno'}];
+ spots.forEach(s=>{const group=new THREE.Group();group.add(new THREE.Mesh(new THREE.BoxGeometry(.92,1.18,.07),paper));for(const y of [-.58,.58]){const roll=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,1.08,12),gold);roll.rotation.z=Math.PI/2;roll.position.y=y;group.add(roll);}const seal=new THREE.Mesh(new THREE.CircleGeometry(.13,16),gold);seal.position.set(0,-.12,.05);group.add(seal);group.add(new THREE.Mesh(new THREE.TorusGeometry(.9,.035,6,28),halo));group.position.set(s.x,1.75,s.z);scene.add(group);learningScrolls.push({...s,group,found:false,baseY:1.75});});
+}
+
 function buildWorld() {
   island(0, 0, 6, 9, 10, 0x4f8f6a);
+  buildLearningScrolls();
   for (const s of [-1,1]) { prop("tree_single_A", s*6, 3, 4, s, 0.6); prop("tree_single_B", s*6.5, 9, 3.4, s, 0.6); }
   for (let i = 0; i < N; i++) buildIsland(i);
   buildHall();
@@ -228,6 +238,7 @@ const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 4.2;
 const hasKey = () => state.keys.has(state.solved);
 
 function collect() {
+  learningScrolls.forEach(s=>{if(!s.found && near(s.x,s.z,2.1)){s.found=true;s.group.visible=false;beep([523,659,784,1047]);banner('A living lesson found',s.label+' has been added to your learning path.');window.openOdysseyLesson?.(s.world,0);}});
   keyItems.forEach((k, i) => {
     if (i === state.solved && !state.keys.has(i) && near(k.x, k.z, 1.8)) {
       state.keys.add(i); beep([660,880,1320]);
@@ -359,7 +370,9 @@ $("enter").onclick = async () => {
   }
   start();
 };
+$("learnFirst").onclick=()=>{state.learning=true;start();banner("Welcome to the Learning Realm","Find the floating scrolls to open each learning world.");};
 $("guest").onclick = () => {
+  state.learning=false;
   state.address = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"; // sample numbers only
   state.save = false; state.solved = 0; start();
 };
@@ -418,6 +431,7 @@ function frame(t) {
     k.key.rotation.y = t/500;
   });
   spin.forEach(m => m.rotation.y = t/600);
+  learningScrolls.forEach((s,i)=>{if(!s.found){s.group.position.y=s.baseY+Math.sin(t/520+i)*.18;s.group.rotation.y=Math.sin(t/1300+i)*.16;s.group.rotation.z=Math.sin(t/700+i)*.045;}});
   flames.forEach((f, i) => f.scale.setScalar(1 + 0.25*Math.sin(t/90 + i*3)));
   const p = seaGeo.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, Math.sin(p.getX(i)*0.11 + t/900)*0.5 + Math.cos(p.getZ(i)*0.09 + t/1100)*0.5);
