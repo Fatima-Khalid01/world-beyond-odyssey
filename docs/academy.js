@@ -82,8 +82,16 @@ function academyQuiz(){
 }
 document.addEventListener("DOMContentLoaded",()=>{
  const panel=document.getElementById("academy"); if(!panel)return;
- document.getElementById("academyBtn").onclick=academyOpen;
- document.getElementById("academyClose").onclick=()=>{panel.hidden=true;if(window.game)window.game.state.open=false;};
+ const academyButton=document.getElementById("academyBtn");
+ if(academyButton)academyButton.onclick=academyOpen;
+ window.openOdysseyAcademy=academyOpen;
+ document.getElementById("academyClose").onclick=()=>{
+  panel.hidden=true;
+  if(window.game){
+   if(window.game.state.won){document.getElementById("win").hidden=false;window.game.state.open=true;}
+   else window.game.state.open=false;
+  }
+ };
  document.getElementById("academyPrev").onclick=()=>{academyLesson--;academyRender();};
  document.getElementById("academyNext").onclick=()=>{
   if(academyLesson<ACADEMY[academyWorld].lessons.length-1){academyLesson++;academyRender();}
