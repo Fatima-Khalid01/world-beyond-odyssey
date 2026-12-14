@@ -430,7 +430,7 @@ function frame(t) {
 try {
   await loadModels();
   buildWorld();
-  $("loading").textContent = ""; $("guest").disabled = $("enter").disabled = false;
+  $("loading").textContent = ""; $("guest").disabled = $("learnFirst").disabled = $("enter").disabled = false;
   requestAnimationFrame(frame);
 } catch (err) {
   $("loading").textContent = "Could not load the world. Refresh the page.";
