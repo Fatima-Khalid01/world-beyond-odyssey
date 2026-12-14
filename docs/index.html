@@ -40,6 +40,33 @@
  #winAcademy{background:linear-gradient(100deg,#e8b75d,#bd7b39);color:#21152a;border:0;font-weight:700}
  #again{background:#ffffff12;border:1px solid #ffffff35;font-weight:600}
  #tip{font-size:13px;letter-spacing:.01em}
+ #start{width:min(850px,96vw);text-align:center;background:radial-gradient(ellipse at 50% 0%,#514078,#1c153c 54%,#0a091d);border-color:#e5c78b66}
+ .start-mark{font-size:52px;filter:drop-shadow(0 0 18px #f3c66c);animation:floatMark 3s ease-in-out infinite}
+ @keyframes floatMark{50%{transform:translateY(-9px) rotate(-3deg)}}
+ .start-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0 10px;text-align:left}
+ .choice-card{min-height:190px;padding:20px;border:1px solid #ffffff35;border-radius:18px;background:linear-gradient(145deg,#ffffff16,#ffffff06);transition:.22s}
+ .choice-card:hover{transform:translateY(-5px);border-color:#f3d18a;box-shadow:0 12px 36px #0007}
+ .choice-art{font-size:38px;margin-bottom:10px;filter:drop-shadow(0 0 12px #ffda8b)}
+ .choice-card h3{margin:0;color:#ffe2b8;font:600 21px Georgia,serif}.choice-card p{color:#d5cce9;min-height:48px}
+ .choice-card button{width:100%;margin:8px 0 0}
+ #learnFirst{background:linear-gradient(100deg,#d7b36d,#a875c9);color:#21152a;border:0;font-weight:700}
+ #guest{background:linear-gradient(100deg,#637edc,#9566ce);border:0;font-weight:700}
+ #academy{width:min(900px,96vw);max-height:94vh;padding:24px;background:radial-gradient(ellipse at 50% 0%,#49376f,#1b153d 50%,#09091d);border:1px solid #d7b36d88;box-shadow:0 24px 80px #000b}
+ #academyWorld{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+ #academyWorld button{flex:1;min-width:150px;margin:0;padding:12px;background:#ffffff0d;border:1px solid #ffffff25}
+ #academyWorld button.active{background:linear-gradient(120deg,#8a68c9,#5b4d91);border-color:#f1d18a;box-shadow:0 0 18px #c9a7ff35}
+ #academyProgress{height:8px;background:#ffffff1c;border-radius:10px;overflow:hidden;margin:12px 0 18px}
+ #academyProgress i{display:block;height:100%;background:linear-gradient(90deg,#e8bd6d,#bd8cff);transition:width .35s}
+ #academyStudy,#academyQuizBox{padding:22px;background:linear-gradient(145deg,#ffffff12,#ffffff05);border:1px solid #ffffff25;border-radius:18px;min-height:270px}
+ #academyLessonName{font:600 25px Georgia,serif;color:#ffe2b8;margin:8px 0}
+ #academyExplain{font-size:16px;line-height:1.8;color:#e8e0ff}
+ #academyCode{padding:16px;background:#070517;border-left:3px solid #e7bb70;border-radius:10px;color:#c9f2ff;white-space:pre-wrap;overflow:auto}
+ #academyTip{padding:12px 15px;border-radius:10px;background:#e6bd6b14;color:#f3dcae;line-height:1.7}
+ #academyAnswers{display:grid;grid-template-columns:1fr;gap:10px}
+ #academyAnswers button{margin:0;text-align:left}#academyAnswers button:disabled{opacity:1}
+ #academyFeedback{min-height:45px;color:#ffe0a8;line-height:1.6}
+ #academyNext{background:linear-gradient(100deg,#d7b36d,#a875c9);color:#21152a;border:0;font-weight:700}
+ @media(max-width:600px){.start-choices{grid-template-columns:1fr}.choice-card{min-height:0}#academy{padding:16px}#academyStudy,#academyQuizBox{padding:16px}}
  @media(max-width:560px){#academy .academy-grid{grid-template-columns:1fr} #academy{padding:16px}}
  #banner{position:fixed;left:50%;top:18%;transform:translate(-50%,-8px);text-align:center;opacity:0;transition:.4s;pointer-events:none;width:94vw;text-shadow:0 2px 12px #000}
  #banner.on{opacity:1;transform:translate(-50%,0)} #banner b{display:block;font:600 34px Georgia,serif;color:#ffe2b8} #banner span{font-size:17px}
@@ -90,15 +117,16 @@
 
 
 <div id="start" class="panel">
- <h2>The World Beyond</h2>
- <p>Eight floating islands. Eight hidden keys. Eight locked gates.<br>Find each key, solve the code puzzle, and claim the treasure in the great hall.</p>
+ <div class="start-mark" aria-hidden="true">✦ 📜 ✦</div><h2>The World Beyond</h2>
+ <p>A world where every lesson unlocks a new discovery.<br>Choose how you want to begin.</p>
  <p id="loading">Building the world...</p>
- <button id="guest" disabled>Play without a wallet</button>
- <p><small>Practice mode is available now. On-chain mode will appear only after the Gno realm is deployed and Adena signing is verified. Never enter a seed phrase or private key here.</small></p>
- <input id="addr" hidden placeholder="g1..." autocomplete="off">
- <p id="startMsg" hidden></p>
- <button id="enter" hidden disabled>Enter and save my progress</button>
- <p><small>Move: W A S D or arrow keys · Look: drag the mouse · Run: Shift · Open a gate: E · Lesson book: B</small></p>
+ <div class="start-choices">
+  <section class="choice-card"><div class="choice-art">📜 ✨</div><h3>Odyssey Learning</h3><p>Explore Go, Gno and Web3. Learn a concept, turn the page, then prove what you know.</p><button id="learnFirst" disabled>Enter the Learning Realm</button></section>
+  <section class="choice-card"><div class="choice-art">🗝️ 🏰</div><h3>Adventure Mode</h3><p>Explore floating islands, discover hidden keys, collect treasure and unlock gates with what you learn.</p><button id="guest" disabled>Start the Adventure</button></section>
+ </div>
+ <p><small>Learning and adventure are connected. Practice mode does not require a wallet.</small></p>
+ <input id="addr" hidden placeholder="g1..." autocomplete="off"><p id="startMsg" hidden></p><button id="enter" hidden disabled>Enter and save my progress</button>
+ <p><small>Move: W A S D / arrows · Drag to look · Shift to run · E at a gate · B for discovered notes.</small></p>
 </div>
 
 <div id="win" class="panel" hidden>
