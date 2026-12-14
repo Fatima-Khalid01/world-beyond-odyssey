@@ -76,8 +76,9 @@ function academyShowQuiz(){
 }
 function academyAdvance(){if(academyLesson<ACADEMY[academyWorld].lessons.length-1){academyLesson++;academyRender();academyShowStudy();}
  else{$a("academyStudy").hidden=false;$a("academyQuizBox").hidden=true;$a("academyExplain").textContent="You completed "+ACADEMY[academyWorld].world+"! Choose another learning world above to continue."; $a("academyLessonName").textContent="World complete ✨";$a("academyCode").textContent="";$a("academyTip").textContent="Your progress through the lessons is reflected in the learning path.";}}
+window.openOdysseyLesson=(worldIndex,lessonIndex=0)=>{academyWorld=Math.max(0,Math.min(ACADEMY.length-1,worldIndex));academyLesson=Math.max(0,Math.min(ACADEMY[academyWorld].lessons.length-1,lessonIndex));academyOpen();academyShowStudy();};
 document.addEventListener("DOMContentLoaded",()=>{
- $a("learnFirst").onclick=academyOpen;const ab=$a("academyBtn");if(ab)ab.onclick=academyOpen;window.openOdysseyAcademy=academyOpen;
+ const ab=$a("academyBtn");if(ab)ab.onclick=academyOpen;window.openOdysseyAcademy=academyOpen;
  $a("academyClose").onclick=()=>{const p=$a("academy");p.hidden=true;if(window.game){if(window.game.state.won){$a("win").hidden=false;window.game.state.open=true;}else if(window.game.state.playing)window.game.state.open=false;else{$a("start").hidden=false;window.game.state.open=false;}}else $a("start").hidden=false;};
  $a("academyPrev").onclick=()=>{if(academyLesson>0){academyLesson--;academyRender();academyShowStudy();}};
  $a("academyNext").onclick=academyShowQuiz;$a("academyNextQ").onclick=academyAdvance;$a("academyQuizBtn").onclick=academyShowQuiz;
