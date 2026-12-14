@@ -49,7 +49,7 @@ const AQ = [
 let academyWorld=0, academyLesson=0, academyScore=0, academyAsked=0;
 function academyOpen(){
  const panel=document.getElementById("academy"); if(!panel)return;
- panel.hidden=false; document.getElementById("book").hidden=true;
+ panel.hidden=false; if(window.game)window.game.state.open=true; document.getElementById("book").hidden=true;
  document.getElementById("puzzle").hidden=true; document.getElementById("win").hidden=true;
  document.getElementById("academyWorld").innerHTML=ACADEMY.map((w,i)=>'<button data-world="'+i+'">'+w.world+'</button>').join("");
  document.querySelectorAll("[data-world]").forEach(b=>b.onclick=()=>{academyWorld=+b.dataset.world;academyLesson=0;academyRender();});
@@ -79,7 +79,7 @@ function academyQuiz(){
 document.addEventListener("DOMContentLoaded",()=>{
  const panel=document.getElementById("academy"); if(!panel)return;
  document.getElementById("academyBtn").onclick=academyOpen;
- document.getElementById("academyClose").onclick=()=>panel.hidden=true;
+ document.getElementById("academyClose").onclick=()=>{panel.hidden=true;if(window.game)window.game.state.open=false;};
  document.getElementById("academyPrev").onclick=()=>{academyLesson--;academyRender();};
  document.getElementById("academyNext").onclick=()=>{
   if(academyLesson<ACADEMY[academyWorld].lessons.length-1){academyLesson++;academyRender();}
