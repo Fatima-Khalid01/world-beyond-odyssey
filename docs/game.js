@@ -7,7 +7,7 @@ const GAP = 26, N = CHAMBERS.length;
 const gateZ = i => -GAP*(i+1);
 const END = gateZ(N-1) - 30;   // great hall
 const state = { address: "", solved: 0, open: false, playing: false, save: false, coins: 0,
-  keys: new Set(), seen: new Set(), stay: false, won: false };
+  keys: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, learning:false };
 const cam = { x: 0, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
 
@@ -172,12 +172,30 @@ function buildHall() {                     // the great hall behind the last gat
 }
 
 
+const LEARNING_PATH = [
+ {world:0,lesson:1,label:"Variables & values",q:"Which Go operator creates a new variable inside a function?",opts:[":=","==","+="],correct:0},
+ {world:0,lesson:2,label:"Types & operators",q:"What is the type of 7 / 2 when both values are int?",opts:["3.5","3","2"],correct:1},
+ {world:0,lesson:4,label:"Conditions",q:"Which block runs when an if condition is false?",opts:["if block","else block","both blocks"],correct:1},
+ {world:0,lesson:5,label:"Loops",q:"What does i++ do in a Go for loop?",opts:["Adds 1 to i","Resets i to zero","Stops the loop"],correct:0},
+ {world:0,lesson:7,label:"Slices & collections",q:"Which built-in function returns the number of elements in a slice?",opts:["size","count","len"],correct:2},
+ {world:1,lesson:0,label:"Blockchain basics",q:"What does a blockchain act as across a network?",opts:["A shared ledger","A private photo folder","A browser cache"],correct:0},
+ {world:1,lesson:2,label:"Wallet safety",q:"Does connecting a wallet automatically approve a transaction?",opts:["Yes, always","No, approval is separate","Only on testnet"],correct:1},
+ {world:2,lesson:0,label:"Gno realms",q:"What is a Gno realm designed to keep?",opts:["Only browser history","Persistent on-chain state","A local game screenshot"],correct:1}
+];
 function buildLearningScrolls(){
  const paper=new THREE.MeshStandardMaterial({color:0xf4dba6,roughness:0.88});
  const gold=new THREE.MeshStandardMaterial({color:0xc99b55,metalness:0.5,roughness:0.35});
- const halo=new THREE.MeshBasicMaterial({color:0xffd77a,transparent:true,opacity:0.4});
- const spots=[{x:-5.2,z:3.8,world:0,label:'Go Foundations'},{x:5.2,z:7.5,world:1,label:'Crypto & Web3'},{x:0,z:10.2,world:2,label:'Gno'}];
- spots.forEach(s=>{const group=new THREE.Group();group.add(new THREE.Mesh(new THREE.BoxGeometry(.92,1.18,.07),paper));for(const y of [-.58,.58]){const roll=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,1.08,12),gold);roll.rotation.z=Math.PI/2;roll.position.y=y;group.add(roll);}const seal=new THREE.Mesh(new THREE.CircleGeometry(.13,16),gold);seal.position.set(0,-.12,.05);group.add(seal);group.add(new THREE.Mesh(new THREE.TorusGeometry(.9,.035,6,28),halo));group.position.set(s.x,1.75,s.z);scene.add(group);learningScrolls.push({...s,group,found:false,baseY:1.75});});
+ const halo=new THREE.MeshBasicMaterial({color:0xffd77a,transparent:true,opacity:0.48});
+ LEARNING_PATH.forEach((s,i)=>{
+  const group=new THREE.Group();
+  group.add(new THREE.Mesh(new THREE.BoxGeometry(.92,1.18,.07),paper));
+  for(const y of [-.58,.58]){const roll=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,1.08,12),gold);roll.rotation.z=Math.PI/2;roll.position.y=y;group.add(roll);}
+  const seal=new THREE.Mesh(new THREE.CircleGeometry(.13,16),gold);seal.position.set(0,-.12,.05);group.add(seal);
+  group.add(new THREE.Mesh(new THREE.TorusGeometry(.9,.035,6,28),halo));
+  const side=i%2===0?-3.4:3.4;
+  group.position.set(side,1.75,gateZ(i)+13);
+  scene.add(group);learningScrolls.push({...s,index:i,x:side,z:gateZ(i)+13,group,found:false,baseY:1.75});
+ });
 }
 
 function buildWorld() {
@@ -238,14 +256,14 @@ const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 4.2;
 const hasKey = () => state.keys.has(state.solved);
 
 function collect() {
-  learningScrolls.forEach(s=>{if(!s.found && near(s.x,s.z,2.1)){s.found=true;s.group.visible=false;beep([523,659,784,1047]);banner('A living lesson found',s.label+' has been added to your learning path.');window.openOdysseyLesson?.(s.world,0);}});
-  keyItems.forEach((k, i) => {
+  learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner('Paper accepted · '+s.label,'Read the lesson, then reach the gate for a short practice quiz.');window.openOdysseyLesson?.(s.world,s.lesson);}});
+  if (!state.learning) keyItems.forEach((k, i) => {
     if (i === state.solved && !state.keys.has(i) && near(k.x, k.z, 1.8)) {
       state.keys.add(i); beep([660,880,1320]);
       banner("Key found", `Take it to the gate of ${CHAMBERS[i].name} and press E.`);
     }
   });
-  coins.forEach(c => {
+  if (!state.learning) coins.forEach(c => {
     if (c.m.visible && near(c.x, c.z, 1.1)) { c.m.visible = false; state.coins++; beep([988,1318], "triangle"); }
   });
   const island = Math.floor(-(cam.z-0)/GAP);
@@ -264,13 +282,13 @@ function collect() {
 function hud() {
   $("hud").hidden = !state.playing;
   $("count").textContent = `${state.solved}/${N}` + (state.save ? "" : " · practice");
-  $("coins").textContent = state.coins;
+  $("coins").textContent = state.coins;\n  $("goldLabel").hidden = state.learning;
   $("key").textContent = state.solved >= N ? "" : hasKey() ? "Key: found" : "Key: not found";
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
   $("tip").textContent = !state.playing || state.open ? ""
     : state.won ? "You claimed the treasure. Well done!" : state.learning && learningScrolls.some(s=>!s.found) ? "Find a floating parchment scroll to open its learning world." : state.solved === N ? "Open the golden chest in the great hall."
-    : nearGate() ? (hasKey() ? `Press E to open ${CHAMBERS[state.solved].name}` : "Locked. Find the key first: follow the golden light.")
+    : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Press E for the "+CHAMBERS[state.solved].name+" practice quiz" : "Locked. Find and study this island’s parchment first.") : (hasKey() ? `Press E to open ${CHAMBERS[state.solved].name}` : "Locked. Find the key first: follow the golden light."))
     : hasKey() ? "Walk to the gate." : "Find the key: follow the golden light.";
 }
 
@@ -312,8 +330,22 @@ function openPuzzle() {
   $("lessonTakeaway").textContent = ch.hint;
   $("code").textContent = ch.code(a, b);
   $("answer").value = ""; $("msg").textContent = ""; $("chain").textContent = "";
-  $("learnStage").hidden = false; $("challengeStage").hidden = true;
-  $("stageLabel").textContent = "LEARN";
+  $("learnStage").hidden = !state.learning; $("challengeStage").hidden = state.learning;
+  $("learningQuizStage").hidden = true;
+  $("stageLabel").textContent = state.learning ? "PRACTICE QUIZ" : "LEARN";
+  if(state.learning){
+    $("learnStage").hidden=true;$("challengeStage").hidden=true;$("learningQuizStage").hidden=false;
+    const q=LEARNING_PATH[i];$("learningQuizQuestion").textContent=q.q;
+    $("learningQuizAnswers").replaceChildren(...q.opts.map((label,n)=>{
+      const b=button(label,()=>{
+        [...$("learningQuizAnswers").children].forEach(x=>x.disabled=true);
+        if(n===q.correct){$("learningQuizFeedback").textContent="Correct! Lesson understood. Gate unlocked.";beep([659,784,988]);$("learningQuizContinue").hidden=false;}
+        else{$("learningQuizFeedback").textContent="Not quite. Revisit the parchment lesson, then try again.";[...$("learningQuizAnswers").children].forEach(x=>x.disabled=false);}
+      });return b;
+    }));
+    $("learningQuizFeedback").textContent="Choose the best answer from the lesson.";
+    $("learningQuizContinue").hidden=true;$("learningQuizContinue").onclick=advance;
+  }
   $("puzzle").hidden = false;
 }
 function closePuzzle() { state.open = false; $("puzzle").hidden = true; }
@@ -393,7 +425,7 @@ addEventListener("keydown", e => {
   keys[e.code] = true;
   if (!state.playing) return;
   if (e.code === "KeyB") openBook();
-  if (e.code === "KeyE" && nearGate() && hasKey()) { e.preventDefault(); openPuzzle(); }
+  if (e.code === "KeyE" && nearGate() && (state.learning ? state.learned.has(state.solved) : hasKey())) { e.preventDefault(); openPuzzle(); }
 });
 addEventListener("keyup", e => keys[e.code] = false);
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
