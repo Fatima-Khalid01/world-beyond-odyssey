@@ -57,6 +57,10 @@ function academyOpen(){
 }
 function academyRender(){
  const w=ACADEMY[academyWorld], lesson=w.lessons[academyLesson];
+ document.querySelectorAll("[data-world]").forEach((b,i)=>b.classList.toggle("active",i===academyWorld));
+ const total=ACADEMY.reduce((n,x)=>n+x.lessons.length,0);
+ const before=ACADEMY.slice(0,academyWorld).reduce((n,x)=>n+x.lessons.length,0);
+ document.getElementById("academyProgressFill").style.width=((before+academyLesson+1)/total*100)+"%";
  document.getElementById("academyTitle").textContent=w.world+" · "+(academyLesson+1)+"/"+w.lessons.length;
  document.getElementById("academyLessonName").textContent=lesson[0];
  document.getElementById("academyExplain").textContent=lesson[1];
@@ -87,4 +91,5 @@ document.addEventListener("DOMContentLoaded",()=>{
  };
  document.getElementById("academyNextQ").onclick=()=>{academyQuiz();};
  document.getElementById("academyQuizBtn").onclick=()=>{panel.hidden=false;document.getElementById("academyStudy").hidden=true;document.getElementById("academyQuizBox").hidden=false;academyQuiz();};
+ document.getElementById("winAcademy").onclick=()=>{document.getElementById("win").hidden=true;academyOpen();};
 });
