@@ -192,8 +192,8 @@ function buildLearningScrolls(){
   for(const y of [-.58,.58]){const roll=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,1.08,12),gold);roll.rotation.z=Math.PI/2;roll.position.y=y;group.add(roll);}
   const seal=new THREE.Mesh(new THREE.CircleGeometry(.13,16),gold);seal.position.set(0,-.12,.05);group.add(seal);
   group.add(new THREE.Mesh(new THREE.TorusGeometry(.9,.035,6,28),halo));
-  const side=i%2===0?-3.4:3.4;
-  group.position.set(side,1.75,gateZ(i)+13);
+  const side=i%2===0?-2.2:2.2;
+  group.position.set(side*0.65,1.75,gateZ(i)+13);
   scene.add(group);learningScrolls.push({...s,index:i,x:side,z:gateZ(i)+13,group,found:false,baseY:1.75});
  });
 }
@@ -272,7 +272,8 @@ function collect() {
     banner(`Chapter ${island+1}: ${CHAMBERS[island].name}`, "Find the golden light. It hides the key to this gate.");
   }
   if (!state.won && state.solved === N && near(0, END-5.5, 3)) {
-    state.won = true; state.coins += 100; beep([523,659,784,1047,1319]);
+    state.won = true; if(!state.learning) state.coins += 100; beep([523,659,784,1047,1319]);
+    if(state.learning){$("win").querySelector("h2").textContent="Learning path complete";$("win").querySelectorAll("p")[0].textContent="YOU MASTERED THE WORLD BEYOND";$("win").querySelectorAll("p")[1].textContent="You studied Go, explored Crypto & Web3, and reached the Gno realm.";$("winGoldLine").hidden=true;}else{$("win").querySelector("h2").textContent="The World Beyond is yours";$("winGoldLine").hidden=false;}
     $("score").textContent = state.coins; $("win").hidden = false; state.open = true;
     if (treasureGlow) treasureGlow.intensity = 5.5;
     banner("The final treasure is yours", "You completed all eight realms.");
@@ -287,7 +288,7 @@ function hud() {
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
   $("tip").textContent = !state.playing || state.open ? ""
-    : state.won ? "You claimed the treasure. Well done!" : state.learning && learningScrolls.some(s=>!s.found) ? "Find a floating parchment scroll to open its learning world." : state.solved === N ? "Open the golden chest in the great hall."
+    : state.won ? "You claimed the treasure. Well done!" : state.learning && state.solved < N && !state.learned.has(state.solved) ? "Find the glowing parchment on this island and study its lesson." : state.solved === N ? "Open the golden chest in the great hall."
     : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Press E for the "+CHAMBERS[state.solved].name+" practice quiz" : "Locked. Find and study this island’s parchment first.") : (hasKey() ? `Press E to open ${CHAMBERS[state.solved].name}` : "Locked. Find the key first: follow the golden light."))
     : hasKey() ? "Walk to the gate." : "Find the key: follow the golden light.";
 }
@@ -388,6 +389,7 @@ function check() {
 
 function start() {
   cam.yaw = 0; state.playing = true; $("start").hidden = true; document.activeElement.blur();
+  if(state.learning){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
   audio = new (window.AudioContext || window.webkitAudioContext)();
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
