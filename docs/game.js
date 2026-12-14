@@ -176,7 +176,7 @@ function buildLearningScrolls(){
  const paper=new THREE.MeshStandardMaterial({color:0xf4dba6,roughness:0.88});
  const gold=new THREE.MeshStandardMaterial({color:0xc99b55,metalness:0.5,roughness:0.35});
  const halo=new THREE.MeshBasicMaterial({color:0xffd77a,transparent:true,opacity:0.4});
- const spots=[{x:-5.2,z:3.8,world:0,label:'Go Foundations'},{x:5.2,z:7.5,world:1,label:'Crypto & Web3'},{x:0,z:13.2,world:2,label:'Gno'}];
+ const spots=[{x:-5.2,z:3.8,world:0,label:'Go Foundations'},{x:5.2,z:7.5,world:1,label:'Crypto & Web3'},{x:0,z:10.2,world:2,label:'Gno'}];
  spots.forEach(s=>{const group=new THREE.Group();group.add(new THREE.Mesh(new THREE.BoxGeometry(.92,1.18,.07),paper));for(const y of [-.58,.58]){const roll=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,1.08,12),gold);roll.rotation.z=Math.PI/2;roll.position.y=y;group.add(roll);}const seal=new THREE.Mesh(new THREE.CircleGeometry(.13,16),gold);seal.position.set(0,-.12,.05);group.add(seal);group.add(new THREE.Mesh(new THREE.TorusGeometry(.9,.035,6,28),halo));group.position.set(s.x,1.75,s.z);scene.add(group);learningScrolls.push({...s,group,found:false,baseY:1.75});});
 }
 
@@ -269,7 +269,7 @@ function hud() {
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
   $("tip").textContent = !state.playing || state.open ? ""
-    : state.won ? "You claimed the treasure. Well done!" : state.solved === N ? "Open the golden chest in the great hall."
+    : state.won ? "You claimed the treasure. Well done!" : state.learning && learningScrolls.some(s=>!s.found) ? "Find a floating parchment scroll to open its learning world." : state.solved === N ? "Open the golden chest in the great hall."
     : nearGate() ? (hasKey() ? `Press E to open ${CHAMBERS[state.solved].name}` : "Locked. Find the key first: follow the golden light.")
     : hasKey() ? "Walk to the gate." : "Find the key: follow the golden light.";
 }
