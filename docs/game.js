@@ -94,6 +94,7 @@ function beam(x, z, c, h = 9) {           // soft pillar of light marking a key 
 }
 
 const gates = [], keyItems = [], coins = [], spin = [], flames = [];
+let treasureGlow;
 const GROUND = [0x4f8f6a, 0x5ea35c, 0x8a8f74, 0x3f7d5c, 0x9a8570, 0x6d78a8, 0x8a6f96, 0x7b7fa8];
 
 function buildIsland(i) {
@@ -162,7 +163,9 @@ function buildHall() {                     // the great hall behind the last gat
   }
   for (const s of [-1,1]) { prop("table_long_decorated_A", s*7.6, END+4, 1.2, Math.PI/2, 1.8); prop("coin_stack_large", s*2.8, END-6, 1, s, 0.8); }
   prop("chest_gold", 0, END-5.5, 2.2, 0, 1.4);
-  beam(0, END-5.5, 0x9fe8ff, 14);
+  treasureGlow = add(new THREE.PointLight(0xffd76a, 0, 30), new THREE.MeshBasicMaterial(), 0, 4, END-5.5);
+  treasureGlow.position.set(0, 4, END-5.5);
+  beam(0, END-5.5, 0xffd76a, 14);
   place("building_castle_blue", 0, -2, END-26, 24);
   for (const s of [-1,1]) place("building_tower_B_blue", s*17, -1, END-12, 17);
 }
@@ -241,6 +244,8 @@ function collect() {
   if (!state.won && state.solved === N && near(0, END-5.5, 3)) {
     state.won = true; state.coins += 100; beep([523,659,784,1047,1319]);
     $("score").textContent = state.coins; $("win").hidden = false; state.open = true;
+    if (treasureGlow) treasureGlow.intensity = 5.5;
+    banner("The final treasure is yours", "You completed all eight realms.");
   }
 }
 
@@ -360,6 +365,7 @@ $("hintBtn").onclick = () => $("msg").textContent = CHAMBERS[state.solved].hint;
 $("bookBtn").onclick = openBook; $("bookClose").onclick = closeBook;
 $("again").onclick = $("restart").onclick = () => location.reload();
 $("look").onclick = () => { $("win").hidden = true; state.open = false; };
+$("winAcademy").onclick = () => { $("win").hidden = true; $("academyBtn").click(); };
 
 addEventListener("keydown", e => {
   if (e.code === "Escape") { if (!$("puzzle").hidden) closePuzzle(); if (!$("book").hidden) closeBook(); return; }
