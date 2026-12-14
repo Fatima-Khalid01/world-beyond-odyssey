@@ -298,9 +298,12 @@ function openPuzzle() {
   state.open = true;
   $("title").textContent = `${i+1}. ${ch.name}`;
   $("lesson").textContent = ch.lesson;
+  $("lessonTakeaway").textContent = ch.hint;
   $("code").textContent = ch.code(a, b);
   $("answer").value = ""; $("msg").textContent = ""; $("chain").textContent = "";
-  $("puzzle").hidden = false; $("answer").focus();
+  $("learnStage").hidden = false; $("challengeStage").hidden = true;
+  $("stageLabel").textContent = "LEARN";
+  $("puzzle").hidden = false;
 }
 function closePuzzle() { state.open = false; $("puzzle").hidden = true; }
 function advance() { state.solved++; state.coins += 10; closePuzzle(); openGate(state.solved-1); }
@@ -361,6 +364,10 @@ $("guest").onclick = () => {
   state.save = false; state.solved = 0; start();
 };
 $("check").onclick = check;
+$("toChallenge").onclick = () => {
+  $("learnStage").hidden = true; $("challengeStage").hidden = false;
+  $("stageLabel").textContent = "KNOWLEDGE CHECK"; $("answer").focus();
+};
 $("close").onclick = closePuzzle;
 $("hintBtn").onclick = () => $("msg").textContent = CHAMBERS[state.solved].hint;
 $("bookBtn").onclick = openBook; $("bookClose").onclick = closeBook;
