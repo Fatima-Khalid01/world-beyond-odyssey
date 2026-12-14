@@ -12,7 +12,7 @@
  h2{margin:0 0 8px;font:600 30px/1.2 Georgia,serif;letter-spacing:.04em;color:#ffe2b8;text-shadow:0 0 24px #ff9d7a66}
  #hud{position:fixed;left:16px;top:14px;background:#0e0b26b0;border:1px solid #ffffff22;border-radius:12px;padding:8px 14px}
  #dots{display:flex;gap:6px;margin-top:4px} #dots i{width:20px;height:7px;border-radius:4px}
- #restart,#bookBtn{margin:6px 0 0;padding:3px 10px;font-size:12px}
+ #academyBtn{background:linear-gradient(90deg,#5c8cff,#a05cf0);border:0;font-weight:600} #academy .academy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} #academy button{margin:4px} #academy pre{white-space:pre-wrap} #restart,#bookBtn{margin:6px 0 0;padding:3px 10px;font-size:12px}
  #banner{position:fixed;left:50%;top:18%;transform:translate(-50%,-8px);text-align:center;opacity:0;transition:.4s;pointer-events:none;width:94vw;text-shadow:0 2px 12px #000}
  #banner.on{opacity:1;transform:translate(-50%,0)} #banner b{display:block;font:600 34px Georgia,serif;color:#ffe2b8} #banner span{font-size:17px}
  #book h3{margin:14px 0 2px;color:#ffc9a8} #book p{margin:0;white-space:pre-line}
@@ -29,10 +29,27 @@
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div>Gold <b id="coins">0</b> &nbsp; <span id="key"></span><br><button id="bookBtn">Lesson book (B)</button> <button id="restart">Start again</button></div>
+<div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div>Gold <b id="coins">0</b> &nbsp; <span id="key"></span><br><button id="bookBtn">Lesson book (B)</button> <button id="academyBtn">Academy</button> <button id="restart">Start again</button></div>
 <div id="banner"></div>
 <div id="book" class="panel" hidden><h2>Lesson book</h2><div id="chapters"></div><button id="bookClose">Close</button></div>
 <div id="tip"></div>
+
+<div id="academy" class="panel" hidden>
+ <h2>Odyssey Academy</h2>
+ <p>Explore Go, Crypto/Web3 and Gno. Learn a concept, study its example, then test what you know.</p>
+ <div id="academyWorld"></div>
+ <section id="academyStudy">
+  <h3 id="academyTitle"></h3><h3 id="academyLessonName"></h3>
+  <p id="academyExplain"></p><pre id="academyCode"></pre><p id="academyTip"></p>
+  <button id="academyPrev">Previous</button><button id="academyNext">Next lesson</button>
+ </section>
+ <section id="academyQuizBox" hidden>
+  <h3>Knowledge challenge</h3><p id="academyQuizQ"></p><div id="academyAnswers" class="academy-grid"></div>
+  <p id="academyFeedback"></p><button id="academyNextQ" hidden>Next question</button>
+ </section>
+ <button id="academyQuizBtn">Practice quiz</button><button id="academyClose">Close academy</button>
+</div>
+
 
 <div id="start" class="panel">
  <h2>The World Beyond</h2>
@@ -66,6 +83,7 @@
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script src="config.js"></script>
 <script src="chambers.js"></script>
+<script src="academy.js"></script>
 <script type="module" src="game.js"></script>
 </body>
 </html>
