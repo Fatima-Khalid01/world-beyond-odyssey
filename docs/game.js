@@ -154,7 +154,6 @@ function hurt(source){
 }
 function buildIsland(i) {
   const z = gateZ(i), mid = z + GAP/2, c = color(CHAMBERS[i].color);
-  const beforeGo = new Set(scene.children);
   island(0, 0, mid, 12.6, 13, GROUND[i]);
   for (let k = 0; k < 13; k++) {                                   // stone path
     const t = add(new THREE.BoxGeometry(3.6, 0.12, 1.6), matte(k%2 ? 0xb9aeb8 : 0xa79cae), 0, 0.03, z + 1 + k*2);
@@ -258,54 +257,17 @@ function buildIsland(i) {
   if (i === 7) for (let k = 0; k < 8; k++) { const s = k%2?1:-1, m = add(new THREE.OctahedronGeometry(0.9), glow(c), s*(8+rnd(k)*3), 2+rnd(k+2)*3, z+3+k*2.6); m.scale.y = 1.8; spin.push(m); }
   for (let k = 0; k < 8; k++) place(k%2 ? "rock_single_A" : "trees_B_small", (k%2?1:-1)*(10.4+rnd(i*9+k)), 0, z+2+k*3, k%2 ? 1 : 2.4, k);
 
-  // Two genuinely different realm sets are built once, then toggled by the selected path.
-  const grove = new THREE.Group(); grove.visible = false; scene.add(grove); pythonRealmDecor.push(grove);
-  const palace = new THREE.Group(); palace.visible = false; scene.add(palace); goRealmDecor.push(palace);
-  // Go realm: imported GLTF environment models only; no decorative primitive shapes.
-  const estate=new THREE.Group();estate.visible=false;scene.add(estate);goRealmDecor.push(estate); // Go-only royal architecture follows the selected realm.
-  const grandPalace=place("building_castle_red",0,0,mid+13,20,0,estate);
-  grandPalace.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-  place("building_tower_A_red",-10,0,mid+5,10,0,estate);
-  place("building_tower_A_red",10,0,mid+5,10,0,estate);
-  place("building_castle_red",0,0,mid-7,8,Math.PI,estate);
-  for(let n=0;n<8;n++){
-    const side=n%2===0?-1:1, px=side*(9.5+(n%3)*1.5), pz=mid-10+n*3.5;
-    place(n%3===0?"trees_A_medium":"tree_single_A",px,0,pz,4.5+(n%2),n*.37,estate);
-  }
-  for(let n=0;n<5;n++){
-    const side=n%2===0?-1:1;
-    place(n%2===0?"rock_single_A":"rock_single_C",side*(12.5+(n%2)),0,mid-8+n*5,1.8,0,estate);
-  }
-  for(let n=0;n<4;n++){
-    const zoff=mid-11+n*7;
-    place("wall",-13,0,zoff,3,Math.PI/2,estate);
-    place("wall",13,0,zoff,3,Math.PI/2,estate);
-  }
-  const estateGround=add(new THREE.PlaneGeometry(30,34),matte(0x777b68),0,-.12,mid,estate);
-  estateGround.rotation.x=-Math.PI/2;estateGround.receiveShadow=true;goCourtyard.push(estateGround);
-  // A walk-in royal hall with side galleries and a sealed rear vault.
-  const interior=new THREE.Group();estate.add(interior);
-  const floor=add(new THREE.PlaneGeometry(17,42),matte(0xc8bda5),0,.035,mid-4,interior);
-  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
-  const wallAt=(name,x,z,height=5,rot=0)=>place(name,x,0,z,height,rot,interior);
-  for(const side of [-1,1])for(const dz of [mid+6,mid-4,mid-14,mid-24])wallAt("wall",side*8.3,dz,5,Math.PI/2);
-  // Grand entrance and arched rear doorway frame the central gallery.
-  wallAt("wall_archedwindow_open",-4.2,mid+16,5);wallAt("wall_archedwindow_open",4.2,mid+16,5);wallAt("wall_doorway",0,mid+16,5);
-  wallAt("wall_archedwindow_open",-4.2,mid-25,5);wallAt("wall_archedwindow_open",4.2,mid-25,5);wallAt("wall_doorway",0,mid-25,5);
+  // Each language gets its own lightweight scenery group; Go ruins stay beside the route.
+  const grove=new THREE.Group();grove.visible=false;scene.add(grove);pythonRealmDecor.push(grove);
+  const palace=new THREE.Group();palace.visible=false;scene.add(palace);goRealmDecor.push(palace);
+  const estate=new THREE.Group();estate.visible=false;scene.add(estate);goRealmDecor.push(estate);
   for(const side of [-1,1]){
-    wallAt("wall_archedwindow_open",side*8.1,mid-9,4.6,Math.PI/2);
-    wallAt("shelf_large",side*6.6,mid-8,2.5,side*Math.PI/2);
-    place("banner_red",side*7.7,2,mid+8,3.2,side*Math.PI/2,interior);
-    place("torch_lit",side*7.4,1.2,mid+3,1.8,0,interior);
-    place("candle_triple",side*5.6,0,mid-3,1.5,0,interior);
-    flames.push(add(new THREE.SphereGeometry(.13,10,8),glow(0xffb45a),side*7.4,2.9,mid+3,interior));
+    place("building_tower_A_red",side*9.3,0,mid+3.5,6.5,side<0?0:Math.PI,estate);
+    place("building_castle_red",side*9.6,0,mid-5.5,6.2,side<0?Math.PI/2:-Math.PI/2,estate);
+    place("tree_single_A",side*7.2,0,mid+9,3.8,side*.12,estate);
+    place("banner_red",side*8.5,1.1,mid+1,2.4,side*Math.PI/2,estate);
+    place("torch_lit",side*8.2,.2,mid-1,1.35,0,estate);
   }
-  // A ceremonial reading table leads into the concealed treasure chamber.
-  place("table_long_decorated_A",0,0,mid-7,1.1,0,interior);
-  place("coin_stack_large",-2.2,0,mid-7,1,0,interior);place("coin_stack_large",2.2,0,mid-7,1,0,interior);
-  wallAt("wall_doorway",0,mid-18,5);
-  place("chest_gold",0,0,mid-21,2.4,0,interior);
-  const vaultGlow=new THREE.PointLight(0xffcf75,2.8,22);vaultGlow.position.set(0,3,mid-20);interior.add(vaultGlow);
 }
 
 function buildHall() {
