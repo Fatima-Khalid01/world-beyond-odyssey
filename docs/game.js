@@ -854,7 +854,7 @@ function frame(t) {
   moon.position.set(cam.x-110, 110, cam.z-300);
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
   gates.forEach((g, i) => g.position.y = Math.max(-7, i < state.solved ? g.position.y - dt*4 : 0));
-  palaceDoorProgress += (palaceDoorTarget-palaceDoorProgress)*Math.min(1,dt*1.25);
+  if(palaceDoorTarget)palaceDoorProgress=Math.min(1,palaceDoorProgress+dt*1.8);
   palaceDoors.forEach(({hinge,side})=>{hinge.rotation.y=side*palaceDoorProgress*1.48;});
   if(palaceBlocker>=0) solids[palaceBlocker][0]=palaceDoorProgress>.86?1000:0;
   keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&state.keys.has(i)&&!state.boxKeys.has(i);});
