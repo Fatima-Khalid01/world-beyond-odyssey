@@ -817,6 +817,8 @@ CHAMBERS.forEach(() => $("dots").appendChild(document.createElement("i")));
 
 let last = 0;
 function frame(t) {
+  requestAnimationFrame(frame);
+  try {
   const dt = Math.min(0.05, (t-last)/1000); last = t;
   move(dt);
   updateWheelWarning();
@@ -889,8 +891,12 @@ function frame(t) {
   if(seaMaterial.userData.shader)seaMaterial.userData.shader.uniforms.uSeaTime.value=t/1000;
   if(healthHud)healthHud.hidden=!state.playing||state.learning;
   hud();
-  renderer.render(scene, camera);
-  requestAnimationFrame(frame);
+  } catch (frameError) {
+    console.error("World update error; keeping the 3D scene rendering:", frameError);
+  } finally {
+    try { renderer.render(scene, camera); }
+    catch (renderError) { console.error("3D render error:", renderError); }
+  }
 }
 
 try {
