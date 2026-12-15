@@ -165,8 +165,8 @@ function buildIsland(i) {
   const grandPalace=place("building_castle_red",0,0,mid+13,20,0,estate);
   grandPalace.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   place("building_tower_A_red",-10,0,mid+5,10,0,estate);
-  place("building_tower_B_blue",10,0,mid+5,10,0,estate);
-  place("building_church_blue",0,0,mid-7,8,Math.PI,estate);
+  place("building_tower_A_red",10,0,mid+5,10,0,estate);
+  place("building_castle_red",0,0,mid-7,8,Math.PI,estate);
   for(let n=0;n<8;n++){
     const side=n%2===0?-1:1, px=side*(9.5+(n%3)*1.5), pz=mid-10+n*3.5;
     place(n%3===0?"trees_A_medium":"tree_single_A",px,0,pz,4.5+(n%2),n*.37,estate);
@@ -184,23 +184,27 @@ function buildIsland(i) {
   estateGround.rotation.x=-Math.PI/2;estateGround.receiveShadow=true;goCourtyard.push(estateGround);
   // A walk-in royal hall with side galleries and a sealed rear vault.
   const interior=new THREE.Group();estate.add(interior);
-  const floor=add(new THREE.PlaneGeometry(17,25),matte(0xc8bda5),0,.035,mid+1,interior);
+  const floor=add(new THREE.PlaneGeometry(17,42),matte(0xc8bda5),0,.035,mid-4,interior);
   floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
   const wallAt=(name,x,z,height=5,rot=0)=>place(name,x,0,z,height,rot,interior);
-  wallAt("wall",-8.3,mid+1,5,Math.PI/2);wallAt("wall",8.3,mid+1,5,Math.PI/2);
-  wallAt("wall",-8.3,mid-8,5,Math.PI/2);wallAt("wall",8.3,mid-8,5,Math.PI/2);
-  wallAt("wall_archedwindow_open",-4.2,mid-11,5);wallAt("wall_archedwindow_open",4.2,mid-11,5);wallAt("wall_doorway",0,mid-11,5);
+  for(const side of [-1,1])for(const dz of [mid+6,mid-4,mid-14,mid-24])wallAt("wall",side*8.3,dz,5,Math.PI/2);
+  // Grand entrance and arched rear doorway frame the central gallery.
+  wallAt("wall_archedwindow_open",-4.2,mid+16,5);wallAt("wall_archedwindow_open",4.2,mid+16,5);wallAt("wall_doorway",0,mid+16,5);
+  wallAt("wall_archedwindow_open",-4.2,mid-25,5);wallAt("wall_archedwindow_open",4.2,mid-25,5);wallAt("wall_doorway",0,mid-25,5);
   for(const side of [-1,1]){
-    wallAt("wall_archedwindow_open",side*8.1,mid-3,4.6,Math.PI/2);
-    wallAt("shelf_large",side*6.6,mid-3,2.5,side*Math.PI/2);
+    wallAt("wall_archedwindow_open",side*8.1,mid-9,4.6,Math.PI/2);
+    wallAt("shelf_large",side*6.6,mid-8,2.5,side*Math.PI/2);
+    place("banner_red",side*7.7,2,mid+8,3.2,side*Math.PI/2,interior);
     place("torch_lit",side*7.4,1.2,mid+3,1.8,0,interior);
+    place("candle_triple",side*5.6,0,mid-3,1.5,0,interior);
     flames.push(add(new THREE.SphereGeometry(.13,10,8),glow(0xffb45a),side*7.4,2.9,mid+3,interior));
   }
-  wallAt("wall_doorway",0,mid-15,5);
-  place("chest_gold",0,0,mid-18,2.4,0,interior);
-  place("table_long_decorated_A",0,0,mid-5,1.1,0,interior);
-  place("coin_stack_large",-2.2,0,mid-5,1,0,interior);place("coin_stack_large",2.2,0,mid-5,1,0,interior);
-  const vaultGlow=new THREE.PointLight(0xffcf75,2.2,18);vaultGlow.position.set(0,3,mid-17);interior.add(vaultGlow);
+  // A ceremonial reading table leads into the concealed treasure chamber.
+  place("table_long_decorated_A",0,0,mid-7,1.1,0,interior);
+  place("coin_stack_large",-2.2,0,mid-7,1,0,interior);place("coin_stack_large",2.2,0,mid-7,1,0,interior);
+  wallAt("wall_doorway",0,mid-18,5);
+  place("chest_gold",0,0,mid-21,2.4,0,interior);
+  const vaultGlow=new THREE.PointLight(0xffcf75,2.8,22);vaultGlow.position.set(0,3,mid-20);interior.add(vaultGlow);
 }
 
 function buildHall() {                     // the great hall behind the last gate
