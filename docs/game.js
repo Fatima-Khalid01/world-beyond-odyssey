@@ -329,10 +329,11 @@ function params(chamber, address) {
 function openPuzzle() {
   const i = state.solved, ch = CHAMBERS[i], [a, b] = params(i+1, state.address);
   state.open = true;
-  $("title").textContent = `${i+1}. ${ch.name}`;
-  $("lesson").textContent = ch.lesson;
-  $("lessonTakeaway").textContent = ch.hint;
-  $("code").textContent = ch.code(a, b);
+  const course = state.learning ? LEARNING_PATH[state.language || "go"][i] : null;
+  $("title").textContent = `${i+1}. ${course ? course.label : ch.name}`;
+  $("lesson").textContent = course ? course.lesson : ch.lesson;
+  $("lessonTakeaway").textContent = course ? "Remember this idea. You will use it in the challenge ahead." : ch.hint;
+  $("code").textContent = course ? course.code : ch.code(a, b);
   $("answer").value = ""; $("msg").textContent = ""; $("chain").textContent = "";
   $("learnStage").hidden = !state.learning; $("challengeStage").hidden = state.learning;
   $("learningQuizStage").hidden = true;
@@ -380,7 +381,8 @@ function start() {
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
 }
-function startLearning(language){ state.language=language; state.learning=true; state.solved=0; state.learned.clear(); learningScrolls.forEach(s=>{s.found=false;s.group.visible=true;}); start(); banner(language==="python"?"Welcome to the Emerald Grove":"Welcome to the Crystal Citadel",`Your ${language.toUpperCase()} journey begins. Find the glowing scrolls.`); }\n$("pythonStart").onclick=()=>startLearning("python");\n$("goStart").onclick=()=>startLearning("go");
+function startLearning(language){ state.language=language; state.learning=true; state.solved=0; state.learned.clear(); learningScrolls.forEach(s=>{s.found=false;s.group.visible=true;}); start(); banner(language==="python"?"Welcome to the Emerald Grove":"Welcome to the Crystal Citadel",`Your ${language.toUpperCase()} journey begins. Find the glowing scrolls.`); }\n$("pythonStart").onclick=()=>startLearning("python");
+$("goStart").onclick=()=>startLearning("go");
 $("guest").onclick = () => {
   state.learning=false;
   state.address = "practice-player"; // deterministic local practice values
