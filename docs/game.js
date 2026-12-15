@@ -259,6 +259,15 @@ function buildLearningScrolls(){
 
 function buildWorld() {
   island(0, 0, 6, 9, 10, 0x4f8f6a);
+  // A continuous ground-level royal estate for Go replaces every floating island.
+  const royalGround=add(new THREE.BoxGeometry(24,.8,Math.abs(END)+52),matte(0xd8cfb8),0,-.72,(6+END)/2,scene);
+  royalGround.receiveShadow=true;goCourtyard.push(royalGround);
+  const royalWalk=add(new THREE.BoxGeometry(5,.16,Math.abs(END)+42),matte(0xb9a77d),0,-.2,(6+END)/2,scene);
+  royalWalk.receiveShadow=true;goCourtyard.push(royalWalk);
+  for(const x of [-9,9]){
+    const border=add(new THREE.BoxGeometry(.32,.22,Math.abs(END)+40),matte(0xb18c48),x,-.12,(6+END)/2,scene);
+    goCourtyard.push(border);
+  }
   buildLearningScrolls();
   for (const s of [-1,1]) { prop("tree_single_A", s*6, 3, 4, s, 0.6); prop("tree_single_B", s*6.5, 9, 3.4, s, 0.6); }
   for (let i = 0; i < N; i++) buildIsland(i);
@@ -336,7 +345,7 @@ const hasKey = (i = state.solved) => state.keys.has(i);
 
 function collect() {
   learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner("A new lesson awaits",LEARNING_PATH[state.language || "python"][s.index].label+" · Your lesson is ready.");openPuzzle();}});
-  if (!state.learning && !state.challenge && state.solved<N) {
+  if (!state.learning && state.solved<N) {
     const i=state.solved,k=keyItems[i],b=keyBoxes[i];
     if(!state.keys.has(i)&&k&&near(k.x,k.z,2.3)){
       state.keys.add(i);k.key.visible=false;k.light.visible=false;beep([660,880,1320]);
@@ -465,7 +474,7 @@ function showInteraction(kind){
 }
 function start() {
   cam.yaw = 0; state.playing = true; $("start").hidden = true; document.activeElement.blur();
-  keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&!state.challenge&&i===state.solved&&!state.boxKeys.has(i);b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=false;});
+  keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&!state.boxKeys.has(i);b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=false;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
   if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
   audio = new (window.AudioContext || window.webkitAudioContext)();
@@ -577,10 +586,10 @@ function frame(t) {
   moon.position.set(cam.x-110, 110, cam.z-300);
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
   gates.forEach((g, i) => g.position.y = Math.max(-7, i < state.solved ? g.position.y - dt*4 : 0));
-  keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&!state.challenge&&i===state.solved&&!state.boxKeys.has(i);});
+  keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&!state.boxKeys.has(i);});
   keyItems.forEach((k, i) => {
-    k.key.visible = !state.learning && !state.challenge && i === state.solved && !state.keys.has(i);
-    k.light.visible = !state.learning && !state.challenge && i === state.solved && !state.keys.has(i);
+    k.key.visible = !state.learning && i === state.solved && !state.keys.has(i);
+    k.light.visible = !state.learning && i === state.solved && !state.keys.has(i);
     k.key.rotation.y = t/500;
   });
   spin.forEach(m => m.rotation.y = t/600);
