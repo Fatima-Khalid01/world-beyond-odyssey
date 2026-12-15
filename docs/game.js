@@ -352,7 +352,7 @@ function button(label, action) {
 function check() {
   const i = state.solved, ch = CHAMBERS[i], [a, b] = params(i+1, state.address);
   const answer = $("answer").value.trim();
-  if (!/^-?\\d+$/.test(answer) || Number(answer) !== ch.solve(a, b)) {
+  if (!/^-?\d+$/.test(answer) || Number(answer) !== ch.solve(a, b)) {
     $("msg").textContent = "Not yet. Trace the code line by line, or use the hint.";
     return;
   }
