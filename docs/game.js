@@ -66,7 +66,7 @@ const HEX = ["building_castle_blue","building_castle_red","building_tower_A_blue
   "trees_A_medium","trees_B_small","rock_single_A","rock_single_C","mountain_A_grass_trees","mountain_B_grass_trees","cloud_big"];
 const DUN = ["chest","chest_gold","key","torch_lit","banner_blue","banner_red","pillar_decorated","wall","wall_doorway",
   "wall_archedwindow_open","shelf_large","coin","coin_stack_large","barrel_large","crates_stacked","candle_triple","table_long_decorated_A"];
-const models = {};
+const models = {}, modelBounds = {};
 async function loadModels() {
   const loader = new GLTFLoader();
   const all = [...HEX.map(n => [n, n+".gltf"]), ...DUN.map(n => [n, n+".glb"])];
@@ -82,8 +82,8 @@ async function loadModels() {
       if(name.includes("castle")||name.includes("tower")){const roof=new THREE.Mesh(new THREE.ConeGeometry(1.05,1.25,5),new THREE.MeshStandardMaterial({color:0x7b293d,roughness:.7}));roof.position.y=2;model.add(roof);}
       if(name.includes("tree")){body.geometry=new THREE.CylinderGeometry(.12,.2,1.5,6);body.position.y=.75;const crown=new THREE.Mesh(new THREE.ConeGeometry(.9,2.1,7),fallbackMat);crown.position.y=2.2;model.add(crown);}
     }
-    model.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
-    models[name]=model;$("loading").textContent=`Building the world... ${Math.round(++done/all.length*100)}%`;
+    model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+    models[name]=model; modelBounds[name]=new THREE.Box3().setFromObject(model);$("loading").textContent=`Building the world... ${Math.round(++done/all.length*100)}%`;
   }));
   // Load the optional bat in the background so a slow external asset cannot freeze game startup.
   loader.load("https://tevy.dev/models/bat/v1/lod1.glb", bat=>{batTemplate=bat;}, undefined,
@@ -93,7 +93,7 @@ async function loadModels() {
 function place(name, x, y, z, height, rot = 0, parent = scene) {
   if(name==="pillar_decorated"){const empty=new THREE.Group();parent.add(empty);return empty;}
   const g = models[name].clone(true);
-  const box = new THREE.Box3().setFromObject(models[name]);
+  const box = modelBounds[name] || new THREE.Box3().setFromObject(models[name]);
   const s = height / Math.max(0.001, box.max.y - box.min.y);
   g.scale.setScalar(s); g.rotation.y = rot; g.position.set(x, y - box.min.y*s, z);
   parent.add(g); return g;
@@ -187,7 +187,7 @@ function buildIsland(i) {
     add(new THREE.BoxGeometry(3.15,.1,.12),new THREE.MeshStandardMaterial({color:0xb99556,metalness:.65,roughness:.35}),-side*1.6,5.55,.04,hinge);
   }
   gates.push(barrier);
-  // A monumental antique padlock: iron body, raised brass frame, shackle and two deep keyholes.
+  // One compact antique padlock with one clearly visible keyhole.
   const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.75,z+.34); // Put the lock on the approach side, facing the player.
   const ironMat=new THREE.MeshStandardMaterial({color:0x252a30,metalness:.9,roughness:.29});
   const edgeMat=new THREE.MeshStandardMaterial({color:0xb18449,metalness:.88,roughness:.23,emissive:0x241506});
@@ -203,7 +203,7 @@ function buildIsland(i) {
   const face=new THREE.Mesh(new THREE.BoxGeometry(.98,1.00,.08),ironMat);face.position.z=.25;lockPair.add(face);
   const bezel=new THREE.Mesh(new THREE.TorusGeometry(.19,.055,10,28),brassMat);bezel.position.set(0,-.04,.32);lockPair.add(bezel);
   const hole=new THREE.Mesh(new THREE.CircleGeometry(.105,24),darkMat);hole.position.set(0,-.04,.34);lockPair.add(hole);
-  const keyStem=new THREE.Mesh(new THREE.BoxGeometry(.095,.22,.045),darkMat);keyStem.position.set(0,-.22,.34);lockPair.add(keyStem);
+  const keySlot=new THREE.Mesh(new THREE.BoxGeometry(.075,.19,.035),darkMat);keySlot.position.set(0,-.19,.34);lockPair.add(keySlot);
   const innerGlint=new THREE.Mesh(new THREE.TorusGeometry(.12,.018,8,24),edgeMat);innerGlint.position.set(0,-.04,.355);lockPair.add(innerGlint);
   for(const x of [-.47,.47])for(const y of [-.43,.43]){
     const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.045,12),brassMat);bolt.rotation.x=Math.PI/2;bolt.position.set(x,y,.30);lockPair.add(bolt);
@@ -454,9 +454,9 @@ function makeRoyalKey(){
 }
 function beginGateUnlock(chapter){
  const lock=gateLocks[chapter];if(!lock)return;const keys=[];
- const side=1,target=lock.localToWorld(new THREE.Vector3(0,-.12,.48));
- const start=target.clone().add(new THREE.Vector3(2.1,1.15,2.4));
- const mesh=makeRoyalKey();mesh.position.copy(start);mesh.rotation.z=-.28;scene.add(mesh);keys.push({mesh,start,target,side});
+ const side=1,target=lock.localToWorld(new THREE.Vector3(0,-.08,.34));
+ const start=target.clone().add(new THREE.Vector3(1.8,.95,1.35));
+ const mesh=makeRoyalKey();mesh.position.copy(start);mesh.rotation.set(0,0,-.18);scene.add(mesh);keys.push({mesh,start,target,side});
  gateUnlockAnimations.push({chapter,lock,keys,started:performance.now(),duration:1550});
  state.open=true;$("gatePanel").hidden=true;banner('A golden key awakens','Your key is finding its place in the royal lock…');beep([523,659,784,988]);
 }
@@ -472,8 +472,10 @@ function move(dt) {
   const r = (keys.KeyD||keys.ArrowRight?1:0) - (keys.KeyA||keys.ArrowLeft?1:0);
   const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), v = (keys.ShiftLeft ? 12 : 8)*dt/Math.max(1, Math.hypot(f, r));
   let x = cam.x + (s*f + c*r)*v, z = cam.z + (-c*f + s*r)*v;
-  for (const [ox, oz, or] of solids) {                             // push out of props
-    const dx = x-ox, dz = z-oz, d = Math.hypot(dx, dz);
+  for (const [ox, oz, or] of solids) {                             // push out of nearby props only
+    const dx = x-ox, dz = z-oz;
+    if (Math.abs(dx) >= or || Math.abs(dz) >= or) continue;
+    const d = Math.hypot(dx, dz);
     if (d < or && d > 0) { x = ox + dx/d*or; z = oz + dz/d*or; }
   }
   const limit = state.solved < N ? gateZ(state.solved)+3.0 : END-52;
@@ -808,15 +810,16 @@ view.addEventListener("pointermove", e => {
 
 CHAMBERS.forEach(() => $("dots").appendChild(document.createElement("i")));
 
-let last = 0;
+let last = 0, lastHud = 0, lastFrameDraw = 0;
 function frame(t) {
-  const dt = Math.min(0.05, (t-last)/1000); last = t;
+  if (t-lastFrameDraw < 32) { requestAnimationFrame(frame); return; }
+  const dt = Math.min(0.05, (t-last)/1000); last = t; lastFrameDraw = t;
   move(dt);
   updateWheelWarning();
   if (state.playing) collect(); else cam.yaw = Math.sin(t/5000)*0.2;
   const w = innerWidth, h = innerHeight, size = renderer.getSize(new THREE.Vector2());
   if (size.x !== w || size.y !== h) {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.0)); renderer.setSize(w, h, false);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 0.72)); renderer.setSize(w, h, false);
     camera.aspect = w/h; camera.updateProjectionMatrix();
   }
   camera.position.set(cam.x, cam.y||2.3, cam.z);
@@ -881,7 +884,7 @@ function frame(t) {
   flames.forEach((f, i) => f.scale.setScalar(1 + 0.25*Math.sin(t/90 + i*3)));
   if(seaMaterial.userData.shader)seaMaterial.userData.shader.uniforms.uSeaTime.value=t/1000;
   if(healthHud)healthHud.hidden=!state.playing||state.learning;
-  hud();
+  if (t-lastHud > 120) { hud(); lastHud = t; }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
