@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const GAP = 26, N = CHAMBERS.length;
 const gateZ = i => -GAP*(i+1);
 const END = gateZ(N-1) - 30;   // great hall
-const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0,
+const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0, health: 3, invulnerableUntil: 0, hurtUntil: 0,
   keys: new Set(), boxKeys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, learning:false, challenge:false, challengeLevel:"beginner", hintActive:false };
 const cam = { x: 0, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
@@ -97,10 +97,50 @@ function beam(x, z, c, h = 9) {
 }
 const gates = [], keyItems = [], keyBoxes = [], coins = [], spin = [], flames = [], learningScrolls = [];
 const palaceDoors = []; let palaceDoorProgress = 0, palaceDoorTarget = 0, palaceBlocker = -1;
+const hazardWheels = []; let damageOverlay, healthHud;
 const pythonRealmDecor = [], goRealmDecor = [], pythonCommonDecor = [];
 let treasureGlow;
 const GROUND = [0x4f8f6a, 0x5ea35c, 0x8a8f74, 0x3f7d5c, 0x9a8570, 0x6d78a8, 0x8a6f96, 0x7b7fa8];
 
+function buildSpikeWheel(z, index) {
+  const rig = new THREE.Group(); scene.add(rig);
+  const iron = new THREE.MeshStandardMaterial({color:0x34343a,metalness:.82,roughness:.3});
+  const edge = new THREE.MeshStandardMaterial({color:0x9b8c7c,metalness:.72,roughness:.34});
+  const wheel = new THREE.Group(); rig.add(wheel);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.18,.19,10,28),iron); wheel.add(ring);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.62,16),edge); hub.rotation.x=Math.PI/2; wheel.add(hub);
+  for(let n=0;n<12;n++){
+    const a=n*Math.PI/6;
+    const spike=new THREE.Mesh(new THREE.ConeGeometry(.17,.82,7),edge);
+    spike.position.set(Math.cos(a)*1.18,Math.sin(a)*1.18,0);
+    spike.rotation.z=a-Math.PI/2; wheel.add(spike);
+  }
+  wheel.rotation.y=Math.PI/2;
+  rig.position.set(0,1.45,z);
+  hazardWheels.push({rig,wheel,z,phase:index*1.7,lastHit:0});
+}
+function ensureDamageUI(){
+  if(damageOverlay)return;
+  damageOverlay=document.createElement("div");
+  Object.assign(damageOverlay.style,{position:"fixed",inset:"0",pointerEvents:"none",zIndex:"20",background:"radial-gradient(ellipse, transparent 35%, rgba(150,0,18,.72) 100%)",opacity:"0",transition:"opacity .12s"});
+  document.body.appendChild(damageOverlay);
+  healthHud=document.createElement("div");
+  Object.assign(healthHud.style,{position:"fixed",top:"18px",left:"50%",transform:"translateX(-50%)",zIndex:"15",padding:"8px 15px",borderRadius:"20px",background:"rgba(20,12,18,.72)",color:"#ffe4d0",font:"700 14px system-ui",letterSpacing:"2px",pointerEvents:"none"});
+  document.body.appendChild(healthHud);
+}
+function hurt(source){
+  const now=performance.now();
+  if(now<state.invulnerableUntil||!state.playing||state.open)return;
+  state.health=Math.max(0,state.health-1);state.invulnerableUntil=now+1450;state.hurtUntil=now+420;
+  ensureDamageUI();damageOverlay.style.opacity=".95";
+  setTimeout(()=>{if(damageOverlay)damageOverlay.style.opacity="0";},190);
+  healthHud.textContent="♥ ".repeat(state.health)+"♡ ".repeat(3-state.health);
+  if(audio&&audio.state==="running"){
+    const osc=audio.createOscillator(),gain=audio.createGain();osc.type="sawtooth";osc.frequency.setValueAtTime(145,now/1000);osc.frequency.exponentialRampToValueAtTime(48,now/1000+.28);gain.gain.setValueAtTime(.12,now/1000);gain.gain.exponentialRampToValueAtTime(.001,now/1000+.3);osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(now/1000+.31);
+  }
+  banner("You were hit!",source+" · Watch the trap and move around it.");
+  if(state.health===0){state.open=true;state.playing=false;banner("You have been defeated","Restart the challenge to try again.");const panel=$("win");panel.querySelector("h2").textContent="The realm defeated you";panel.querySelectorAll("p")[0].textContent="YOUR ADVENTURE IS NOT OVER";panel.querySelectorAll("p")[1].textContent="The traps caught you. Start again and use the safe path.";panel.querySelector("#winGoldLine").hidden=true;$("again").textContent="Try again";panel.hidden=false;}
+}
 function buildIsland(i) {
   const z = gateZ(i), mid = z + GAP/2, c = color(CHAMBERS[i].color);
   const beforeGo = new Set(scene.children);
@@ -109,6 +149,7 @@ function buildIsland(i) {
     const t = add(new THREE.BoxGeometry(3.6, 0.12, 1.6), matte(k%2 ? 0xb9aeb8 : 0xa79cae), 0, 0.03, z + 1 + k*2);
     t.receiveShadow = true; pathMeshes.push(t);
   }
+  if ([1,3,5,7].includes(i)) buildSpikeWheel(z + GAP*0.54, i);     // moving iron wheel trap
   for (const x of [-4.4, 4.4]) {                                   // gate towers and barrier
     prop(i%2 ? "building_tower_A_red" : "building_tower_A_blue", x*1.12, z, 8, 0, 1.6);
     place("torch_lit", x*0.62, 1.2, z+0.9, 1.3);
@@ -400,6 +441,12 @@ function move(dt) {
   const wide = state.language==="go" ? 13.2 : (z < END+14 ? 9.2 : 10.6);
   cam.x = Math.max(-wide, Math.min(wide, x));
   cam.z = Math.max(limit, Math.min(11, z));
+  const now=performance.now();
+  for(const h of hazardWheels){
+    if(h.rig.visible!==false && Math.abs(cam.z-h.z)<1.55 && Math.abs(cam.x-h.rig.position.x)<1.55 && now>h.lastHit){
+      h.lastHit=now+1550;hurt("A moving spiked iron wheel");cam.x += cam.x<h.rig.position.x?-1.25:1.25;
+    }
+  }
   if (state.solved < N && cam.z - gateZ(state.solved) < 2.5) cam.x = Math.max(-3, Math.min(3, cam.x));
 }
 
@@ -555,7 +602,7 @@ function showInteraction(kind){
  $("interactionPanel").hidden=false;
 }
 function start() {
-  cam.yaw = 0; state.playing = true; $("start").hidden = true; document.activeElement.blur();
+  cam.yaw = 0; state.health=3;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
   keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&!state.boxKeys.has(i);b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=false;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
   if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
@@ -600,7 +647,7 @@ $("difficultyClose").onclick=()=>$("difficulty").hidden=true;
 $("beginnerChallenge").onclick=()=>startChallenge(pendingChallengeLanguage,"beginner");
 $("advancedChallenge").onclick=()=>startChallenge(pendingChallengeLanguage,"adventurous");
 function startChallenge(language,level){
-  setRealm(language);state.learning=false;state.challenge=true;state.challengeLevel=level;
+  setRealm(language);state.learning=false;state.challenge=true;state.challengeLevel=level;state.health=3;
   state.solved=0;state.keys.clear();state.boxKeys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;
   state.address="challenge-"+language+"-"+level;state.save=false;cam.x=0;cam.z=6;
   $("difficulty").hidden=true;start();
@@ -680,11 +727,13 @@ function frame(t) {
     k.key.rotation.y = t/500;
   });
   spin.forEach(m => m.rotation.y = t/600);
+  hazardWheels.forEach((h,i)=>{h.rig.position.x=Math.sin(t/680+h.phase)*4.4;h.wheel.rotation.z=t/260*(i%2?-1:1);});
   learningScrolls.forEach((s,i)=>{if(state.learning&&!s.found){s.group.position.y=s.baseY+Math.sin(t/520+i)*.18;s.group.rotation.y=Math.sin(t/1300+i)*.16;s.group.rotation.z=Math.sin(t/700+i)*.045;}});
   flames.forEach((f, i) => f.scale.setScalar(1 + 0.25*Math.sin(t/90 + i*3)));
   const p = seaGeo.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, Math.sin(p.getX(i)*0.11 + t/900)*0.5 + Math.cos(p.getZ(i)*0.09 + t/1100)*0.5);
   p.needsUpdate = true;
+  if(healthHud)healthHud.hidden=!state.playing||state.learning;
   hud();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
@@ -699,4 +748,4 @@ try {
   $("loading").textContent = "Could not load the world. Refresh the page.";
   console.error(err);
 }
-window.game = { state, cam, params, keyItems, keyBoxes, END, gateZ };   // used by tests
+window.game = { state, cam, params, keyItems, keyBoxes, hazardWheels, END, gateZ };   // used by tests
