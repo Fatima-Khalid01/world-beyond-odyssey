@@ -440,7 +440,8 @@ addEventListener("keydown", e => {
   if (state.open) { if (e.code === "Enter" && !$("puzzle").hidden) check(); return; }
   keys[e.code] = true;
   if (!state.playing) return;
-  if (e.code === "KeyH" && !state.learning) { state.hintActive=true; banner("A clue appears", "Follow the brief golden shimmer to a hidden corner of this realm."); setTimeout(()=>state.hintActive=false,5000); }\n  if (e.code === "KeyE" && nearGate()) {
+  if (e.code === "KeyH" && !state.learning) { state.hintActive=true; banner("A clue appears", "Follow the brief golden shimmer to a hidden corner of this realm."); setTimeout(()=>state.hintActive=false,5000); }
+  if (e.code === "KeyE" && nearGate()) {
     e.preventDefault();
     if(state.learning){if(state.learned.has(state.solved))openPuzzle();}
     else if(hasKey() && state.codeKeys.has(state.solved))showGatePanel();
