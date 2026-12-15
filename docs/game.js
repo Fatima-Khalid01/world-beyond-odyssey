@@ -132,7 +132,7 @@ function buildIsland(i) {
   const lid=add(new THREE.BoxGeometry(1.58,.42,1.16),matte(0xe2b34f),0,1.08,0,box);
   const band=add(new THREE.BoxGeometry(.18,1.25,1.2),matte(0xffd66e),0,.72,0,box);
   box.position.set(bx,0,bz); scene.add(box);
-  const boxGlow=beam(bx,bz,0xffd45c,1.35); boxGlow.material.opacity=0.055;
+  const boxGlow=beam(bx,bz,0xffd45c,0.8); boxGlow.material.opacity=0.025;
   keyBoxes.push({x:bx,z:bz,group:box,lid,light:boxGlow,opened:false});
 
   for (let k = 0; k < 5; k++) {                                    // coins
@@ -284,7 +284,7 @@ function beep(notes, type = "sine") {
 }
 
 // ---- play ----
-let bannerTimer, pendingInteraction=null;
+let bannerTimer;
 function banner(title, text) {
   $("banner").innerHTML = ""; const b = document.createElement("b"); b.textContent = title;
   const s = document.createElement("span"); s.textContent = text; $("banner").append(b, s);
@@ -463,19 +463,9 @@ function showInteraction(kind){
  $("interactionText").textContent=kind==="first"?"You found the golden key! Press A to accept it.":"The box is open. A second golden key is inside. Press A to collect it.";
  $("interactionPanel").hidden=false;
 }
-function acceptInteraction(){
- if(pendingInteraction==="first"){
-  state.keys.add(state.solved);keyItems[state.solved].key.visible=false;keyItems[state.solved].light.visible=false;
-  beep([660,880,1320]);banner("Golden key collected","A clue: look for the treasure box on the opposite side of this island.");
- }else if(pendingInteraction==="box"){
-  state.boxKeys.add(state.solved);keyBoxes[state.solved].light.visible=false;
-  beep([784,988,1174]);banner("Second key collected","Return to the gate. Press E there and solve the coding challenge.");
- }
- pendingInteraction=null;state.open=false;$("interactionPanel").hidden=true;
-}
 function start() {
   cam.yaw = 0; state.playing = true; $("start").hidden = true; document.activeElement.blur();
-  keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&!state.challenge&&i===state.solved;b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=!state.learning&&!state.challenge&&i===state.solved;});
+  keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&!state.challenge&&i===state.solved&&!state.boxKeys.has(i);b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=false;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
   if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
   audio = new (window.AudioContext || window.webkitAudioContext)();
@@ -536,10 +526,8 @@ $("hintBtn").onclick = () => $("msg").textContent = CHAMBERS[state.solved].hint;
 
 $("again").onclick = () => location.reload();
 $("slotOne").onclick=()=>submitGateKey("hidden"); $("slotTwo").onclick=()=>submitGateKey("box");
-$("acceptInteraction").onclick=acceptInteraction;
-$("cancelInteraction").onclick=()=>{pendingInteraction=null;state.open=false;$("interactionPanel").hidden=true;};
 $("gateClose").onclick=()=>{$("gatePanel").hidden=true;state.open=false;};
-function returnToWorlds(){state.playing=false;state.open=false;pendingInteraction=null;$("interactionPanel").hidden=true;$("puzzle").hidden=true;$("gatePanel").hidden=true;$("win").hidden=true;$("hud").hidden=true;$("start").hidden=false;}
+function returnToWorlds(){state.playing=false;state.open=false;$("puzzle").hidden=true;$("gatePanel").hidden=true;$("win").hidden=true;$("hud").hidden=true;$("start").hidden=false;}
 $("exitGame").onclick=returnToWorlds; $("exitWin").onclick=returnToWorlds;
 
 addEventListener("keydown", e => {
@@ -589,6 +577,7 @@ function frame(t) {
   moon.position.set(cam.x-110, 110, cam.z-300);
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
   gates.forEach((g, i) => g.position.y = Math.max(-7, i < state.solved ? g.position.y - dt*4 : 0));
+  keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&!state.challenge&&i===state.solved&&!state.boxKeys.has(i);});
   keyItems.forEach((k, i) => {
     k.key.visible = !state.learning && !state.challenge && i === state.solved && !state.keys.has(i);
     k.light.visible = !state.learning && !state.challenge && i === state.solved && !state.keys.has(i);
