@@ -284,7 +284,7 @@ function hud() {
   $("hud").hidden = !state.playing;
   $("count").textContent = `${state.solved}/${N}` + (state.save ? "" : " · practice");
   $("coins").textContent = state.coins;
-  $("goldLabel").hidden = state.learning;
+  const goldLabel = $("goldLabel"); if (goldLabel) goldLabel.hidden = state.learning;
   $("key").textContent = state.solved >= N ? "" : hasKey() ? "Key: found" : "Key: not found";
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
@@ -304,7 +304,7 @@ function openBook() {                       // chapters already unlocked
   state.open = true; $("book").hidden = false;
 }
 const closeBook = () => { $("book").hidden = true; state.open = false; };
-// Puzzle numbers: must match Params() in the realm.
+// Deterministic local puzzle numbers for offline practice.
 function params(chamber, address) {
   let h = 0;
   for (let i = 0; i < address.length; i++) h = (h*31 + address.charCodeAt(i)) % 100003;
@@ -312,18 +312,7 @@ function params(chamber, address) {
   return [2 + h%7, 2 + Math.floor(h/7)%5];
 }
 
-// Read-only query against the chain.
-async function chainProgress() {
-  const expr = `${CONFIG.REALM}.Progress("${state.address}")`;
-  const res = await fetch(CONFIG.RPC, { method: "POST", body: JSON.stringify(
-    { jsonrpc: "2.0", id: 1, method: "abci_query", params: ["vm/qeval", btoa(expr), "0", false] }) });
-  const base = (await res.json()).result.response.ResponseBase;
-  if (base.Error) throw new Error("query failed");
-  const match = atob(base.Data).match(/\((\d+) int\)/);
-  if (!match) throw new Error("unexpected reply");
-  return Number(match[1]);
-}
-
+// All progress is local practice progress; no wallet or network calls are made.
 function openPuzzle() {
   const i = state.solved, ch = CHAMBERS[i], [a, b] = params(i+1, state.address);
   state.open = true;
@@ -362,31 +351,14 @@ function button(label, action) {
 
 function check() {
   const i = state.solved, ch = CHAMBERS[i], [a, b] = params(i+1, state.address);
-  const text = $("answer").value.trim();
-  if (!/^-?\d+$/.test(text) || Number(text) !== ch.solve(a, b)) {
-    $("msg").textContent = "Not yet. Read the code line by line, or use the hint.";
+  const answer = $("answer").value.trim();
+  if (!/^-?\\d+$/.test(answer) || Number(answer) !== ch.solve(a, b)) {
+    $("msg").textContent = "Not yet. Trace the code line by line, or use the hint.";
     return;
   }
-  if (!state.save) {
-    $("msg").textContent = `Correct! The code prints ${Number(text)}.`;
-    $("chain").replaceChildren(button("Open the gate", advance));
-    return;
-  }
-  $("msg").textContent = "Correct! To save it on chain:\n1. Press Sign transaction (opens gno.land).\n2. Run the command shown there, or use Adena.\n3. Come back here and press Verify.";
-  const link = document.createElement("a");
-  link.className = "btn"; link.target = "_blank"; link.rel = "noopener";
-  link.textContent = "Sign transaction";
-  link.href = `${CONFIG.WEB}${CONFIG.REALM.replace("gno.land", "")}$help&func=Solve&answer=${Number(text)}&chamber=${i+1}`;
-  const verify = button("Verify", async () => {
-    try {
-      if (await chainProgress() > i) advance();
-      else $("msg").textContent = "Not on chain yet. Wait a few seconds and verify again.";
-    } catch { $("msg").textContent = "Could not reach the chain. Try again."; }
-  });
-  const skip = button("Continue without saving", () => { state.save = false; advance(); });
-  $("chain").replaceChildren(link, verify, skip);
+  $("msg").textContent = "Correct! The output is " + Number(answer) + ".";
+  $("chain").replaceChildren(button("Open the gate", advance));
 }
-
 
 function start() {
   cam.yaw = 0; state.playing = true; $("start").hidden = true; document.activeElement.blur();
@@ -395,20 +367,10 @@ function start() {
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
 }
-$("enter").onclick = async () => {
-  const value = $("addr").value.trim();
-  if (!/^g1[02-9ac-hj-np-z]{38}$/.test(value)) { $("startMsg").textContent = "Enter a g1 address (40 characters)."; return; }
-  state.address = value; state.save = Boolean(CONFIG.REALM);
-  if (state.save) {
-    try { state.solved = await chainProgress(); }
-    catch { $("startMsg").textContent = "Could not reach the chain. Try again."; return; }
-  }
-  start();
-};
 $("learnFirst").onclick=()=>{state.learning=true;start();banner("Welcome to the Learning Realm","Find the floating scrolls to open each learning world.");};
 $("guest").onclick = () => {
   state.learning=false;
-  state.address = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"; // sample numbers only
+  state.address = "practice-player"; // deterministic local practice values
   state.save = false; state.solved = 0; start();
 };
 $("check").onclick = check;
