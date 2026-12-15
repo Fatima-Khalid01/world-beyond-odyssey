@@ -106,25 +106,8 @@
 <canvas id="view"></canvas>
 <div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div><span id="goldLabel">Gold <b id="coins">0</b></span> &nbsp; <span id="key"></span><br><button id="bookBtn">Lesson book (B)</button> <button id="academyBtn">Academy</button> </div>
 <div id="banner"></div>
-<div id="book" class="panel" hidden><h2>Lesson book</h2><div id="chapters"></div><button id="bookClose">Close</button></div>
-<div id="tip"></div>
 
-<div id="academy" class="panel" hidden>
- <h2>Odyssey Academy</h2>
- <p>Learn one small concept at a time. Study the example, then answer a quick knowledge check.</p>
- <div id="academyWorld"></div>
- <div id="academyProgress"><i id="academyProgressFill"></i></div>
- <section id="academyStudy">
-  <h3 id="academyTitle"></h3><h3 id="academyLessonName"></h3>
-  <p id="academyExplain"></p><pre id="academyCode"></pre><p id="academyTip"></p>
-  <button id="academyPrev">Previous</button><button id="academyNext">Next lesson</button>
- </section>
- <section id="academyQuizBox" hidden>
-  <h3>Knowledge challenge</h3><p id="academyQuizQ"></p><div id="academyAnswers" class="academy-grid"></div>
-  <p id="academyFeedback"></p><button id="academyNextQ" hidden>Next question</button>
- </section>
- <button id="academyQuizBtn">Practice quiz</button><button id="academyClose">Close academy</button>
-</div>
+<div id="tip"></div>
 
 
 <div id="start" class="panel">
@@ -138,7 +121,7 @@
  </div>
  <p><small>Choose Python or Go inside this same game, or explore freely in Adventure Mode.</small></p>
  <input id="addr" hidden placeholder="g1..." autocomplete="off"><p id="startMsg" hidden></p><button id="enter" hidden disabled>Enter and save my progress</button>
- <p><small>3D Adventure controls: W A S D / arrows · Drag to look · Shift to run · E at a gate · B for discovered notes.</small></p>
+ <p><small>W A S D / arrows to move · Drag to look · Shift to run · E to interact · Esc to go back.</small></p>
 </div>
 
 <div id="win" class="panel" hidden>
@@ -147,9 +130,11 @@
  <p><b>THE TREASURE HAS BEEN FOUND</b></p>
  <p>You crossed all eight realms, found every key and opened the final hall.</p>
  <p id="winGoldLine">Gold collected: <b id="score"></b></p>
- <p><small>Practice journey complete. Your next stop is the Odyssey Academy, where the ideas behind your adventure become real skills.</small></p>
- <div class="win-actions"><button id="winAcademy">Continue to the Academy</button><button id="again">Play again</button></div>
+ <p><small>You explored the realms, solved their trials and reached the final treasure.</small></p>
+ <div class="win-actions"><button id="again">Play again</button><button id="exitWin">Back to worlds</button></div>
 </div>
+
+<div id="gatePanel" class="panel" hidden><h2>Ancient Gate</h2><p>Two seals are needed to open this passage.</p><div class="gate-slots"><button id="slotOne">✧ Submit hidden key</button><button id="slotTwo">✧ Submit code key</button></div><p id="gateFeedback"></p><button id="gateClose" class="quiet">Back to world</button></div>
 
 <div id="puzzle" class="panel" hidden>
  <div class="lesson-kicker">REALM CHALLENGE · <span id="stageLabel">LEARN</span></div>
@@ -168,7 +153,7 @@
   <button id="check" class="primary">Check answer</button><button id="hintBtn">Show hint</button>
   <p id="chain"></p>
  </section>
- <button id="close" class="quiet">Leave challenge</button>
+ <button id="close" class="quiet">Back to world</button>
 </div>
 
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
