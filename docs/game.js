@@ -824,7 +824,7 @@ function frame(t) {
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
-    anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.48*(1-eased)+(p>.76?side*((p-.76)/.24)*.72:0);mesh.rotation.y=Math.sin(p*Math.PI)*.22;});
+    anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.22*(1-eased)+(p>.76?side*((p-.76)/.24)*.06:0);mesh.rotation.y=Math.sin(p*Math.PI)*.12;});
     if(p>=1){const lift=Math.min(1,(elapsed-anim.duration)/430),shackle=anim.lock.children[0],inner=anim.lock.children[1];shackle.position.y=.53+lift*.48;shackle.rotation.z=lift*.18;inner.position.y=.53+lift*.48;inner.rotation.z=lift*.18;}
     if(elapsed>anim.duration+650){anim.keys.forEach(k=>scene.remove(k.mesh));anim.lock.visible=false;gateUnlockAnimations.splice(ai,1);state.open=false;state.gatePanelChapter=-1;banner('Gate unlocked!','The ancient lock releases. The royal gates are opening…');beep([784,988,1175,1568,2093]);advance();}
   }
