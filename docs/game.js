@@ -175,10 +175,14 @@ function buildIsland(i) {
     place("torch_lit", x*0.62, 1.2, z+0.9, 1.3);
     flames.push(add(new THREE.SphereGeometry(0.14, 8, 6), glow(0xffb45a), x*0.62, 2.6, z+0.9));
   }
-  const barrier = new THREE.Group(); scene.add(barrier);
-  add(new THREE.PlaneGeometry(6.4, 5.6), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.28,
-    side: THREE.DoubleSide, depthWrite: false }), 0, 2.8, z, barrier);
-  for (let x = -2.8; x <= 2.8; x += 0.8) add(new THREE.BoxGeometry(0.07, 5.6, 0.07), glow(c), x, 2.8, z, barrier);
+  // Two hinged gate leaves swing apart to reveal the garden beyond.
+  const barrier = new THREE.Group(); scene.add(barrier); barrier.position.z=z; barrier.userData.openProgress=0;
+  for(const side of [-1,1]){
+    const hinge=new THREE.Group();hinge.position.set(side*3.2,0,0);barrier.add(hinge);
+    add(new THREE.PlaneGeometry(3.2,5.6),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}),-side*1.6,2.8,0,hinge);
+    for(let x=-side*3.0;x<=-side*.2;x+=side*.8)add(new THREE.BoxGeometry(.07,5.6,.07),glow(c),x,2.8,0,hinge);
+    add(new THREE.BoxGeometry(3.15,.1,.12),new THREE.MeshStandardMaterial({color:0xb99556,metalness:.65,roughness:.35}),-side*1.6,5.55,.04,hinge);
+  }
   gates.push(barrier);
   // A monumental antique padlock: iron body, raised brass frame, shackle and two deep keyholes.
   const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.75,z-.34);
@@ -301,7 +305,7 @@ function buildIsland(i) {
 }
 
 function buildHall() {
-  // Royal garden approach: a winding stone walk with planted beds, fountains and lanterns.
+  // Royal garden approach: a lush flower-lined stone walk, fountains and lanterns.
   const gardenZ=END+8;
   const pathMat=new THREE.MeshStandardMaterial({color:0xb6a58d,roughness:.92});
   const grassMat=new THREE.MeshStandardMaterial({color:0x526b49,roughness:1});
@@ -309,16 +313,17 @@ function buildHall() {
   const garden=new THREE.Group();scene.add(garden);goRealmDecor.push(garden);
   for(let n=0;n<44;n++){
     const z=gardenZ+10-n*1.65,x=Math.sin(n*.22)*3.2;
-    const tile=add(new THREE.BoxGeometry(3.1,.12,1.25),pathMat,x,.02,z,garden);
+    const tile=add(new THREE.BoxGeometry(3.8,.12,1.7),pathMat,x,.02,z,garden);
     tile.rotation.y=Math.sin(n*.22)*.12;
     for(const side of [-1,1]){
       const bx=x+side*(3.8+(n%3)*.18),bz=z;
       const bed=add(new THREE.CylinderGeometry(1.22,1.22,.2,16),grassMat,bx,.02,bz,garden);
-      for(let f=0;f<5;f++){
-        const fx=bx+Math.cos(f*1.256+n)*.65,fz=bz+Math.sin(f*1.256+n)*.55;
+      for(let f=0;f<8;f++){
+        const angle=f*Math.PI/4+n*.71, radius=.42+(f%3)*.13;
+        const fx=bx+Math.cos(angle)*radius,fz=bz+Math.sin(angle)*radius;
         const stem=add(new THREE.CylinderGeometry(.035,.045,.55,5),new THREE.MeshStandardMaterial({color:0x456b3b}),fx,.32,fz,garden);
-        const bloom=add(new THREE.IcosahedronGeometry(.22,1),flowerMats[(f+n)%flowerMats.length],fx,.66,fz,garden);
-        bloom.scale.set(.92,1.08,.92);
+        const bloom=add(new THREE.IcosahedronGeometry(.25+(f%3)*.025,1),flowerMats[(f+n)%flowerMats.length],fx,.7+(f%2)*.08,fz,garden);
+        bloom.scale.set(.95,1.2+(f%3)*.12,.95);
       }
       if(n%7===0){
         const lamp=place("torch_lit",bx+side*.5,.3,bz,1.5,0,garden);
@@ -540,7 +545,7 @@ function banner(title, text) {
   $("banner").classList.add("on"); clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => $("banner").classList.remove("on"), 4200);
 }
-function openGate(i) { beep([392,523,659,784,988]);if(gateLocks[i])gateLocks[i].visible=false;banner(state.learning ? "Learning gate opened" : "The ancient gate awakens", i+1 < N ? "The passage is open. Follow the path ahead." : "The great palace awaits."); }
+function openGate(i) { beep([392,523,659,784,988]);if(gateLocks[i])gateLocks[i].visible=false;banner(state.learning ? "Learning gate opened" : "The final royal gate opens", i+1 < N ? "The passage is open. Follow the path ahead." : "The gates swing wide. Follow the flower-lined path straight to the palace treasure."); }
 function showGatePanel(){
  if(!state.keys.has(state.solved)||!state.boxKeys.has(state.solved)||state.gatePanelChapter===state.solved)return;
  state.open=true;state.gatePanelChapter=state.solved;
@@ -673,7 +678,7 @@ function collect() {
     state.seen.add(island);
     banner(`Chapter ${island+1}: ${CHAMBERS[island].name}`, state.learning ? "Find the glowing lesson scroll." : "Explore carefully. Press H if you need a clue to the hidden key.");
   }
-   if(state.solved===N&&!state.wallTrialDone&&!state.learning&&cam.z<=END+24&&cam.z>=END+14){showTrial("wall",0);return;}
+   // The final gate riddle is the last seal: no extra wall riddle or hidden doorway follows it.
   if (!state.won && state.solved === N && near(0, END-38, 3)) {
     state.won = true; if(!state.learning) state.coins += 100; beep([523,659,784,1047,1319]);
     if(state.learning){$("win").querySelector("h2").textContent="Learning path complete";$("win").querySelectorAll("p")[0].textContent="YOU MASTERED THE WORLD BEYOND";$("win").querySelectorAll("p")[1].textContent="You explored the ${state.language.toUpperCase()} learning path and completed its programming challenges.";$("winGoldLine").hidden=true;$("skyJourney").hidden=true;}else{$("win").querySelector("h2").textContent="The World Beyond is yours";$("winGoldLine").hidden=false;$("skyJourney").hidden=true;}
@@ -902,7 +907,11 @@ function frame(t) {
   sky.position.copy(camera.position); stars.position.set(cam.x, 0, cam.z);
   moon.position.set(cam.x-110, 110, cam.z-300);
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
-  gates.forEach((g, i) => g.position.y = Math.max(-7, i < state.solved ? g.position.y - dt*4 : 0));
+  gates.forEach((g,i)=>{
+    const target=i<state.solved?1:0;
+    g.userData.openProgress=Math.min(target,g.userData.openProgress+dt*1.35);
+    g.children.forEach((hinge,j)=>{hinge.rotation.y=(j===0?-1:1)*g.userData.openProgress*1.28;});
+  });
   if(palaceDoorTarget)palaceDoorProgress=Math.min(1,palaceDoorProgress+dt*1.8);
   palaceDoors.forEach(({hinge,side})=>{hinge.rotation.y=side*palaceDoorProgress*1.48;});
   if(palaceBlocker>=0) solids[palaceBlocker][0]=palaceDoorProgress>.86?1000:0;
