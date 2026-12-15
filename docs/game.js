@@ -113,7 +113,7 @@ function beam(x, z, c, h = 9) {
   return add(new THREE.CylinderGeometry(0.22, 0.38, h, 12, 1, true), new THREE.MeshBasicMaterial(
     { color: c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), x, h/2, z);
 }
-const gates = [], gateLocks = [], keyItems = [], keyBoxes = [], coins = [], spin = [], flames = [], learningScrolls = [];
+const gates = [], gateLocks = [], gateUnlockAnimations = [], keyItems = [], keyBoxes = [], coins = [], spin = [], flames = [], learningScrolls = [];
 const keyCollecting = new Map();
 const palaceDoors = []; let palaceDoorProgress = 0, palaceDoorTarget = 0, palaceBlocker = -1;
 const hazardWheels = [], flyingBats = [], batMixers = []; let batTemplate=null, damageOverlay, healthHud;
@@ -438,74 +438,41 @@ function banner(title, text) {
   bannerTimer = setTimeout(() => $("banner").classList.remove("on"), 4200);
 }
 function openGate(i) { beep([392,523,659,784,988]);if(gateLocks[i])gateLocks[i].visible=false;banner(state.learning ? "Learning gate opened" : "The final royal gate opens", i+1 < N ? "The passage is open. Follow the path ahead." : "The gates swing wide. Follow the flower-lined path straight to the palace treasure."); }
-const GATE_COIN_COST=5;
 function showGatePanel(){
  if(state.learning||state.solved>=N||!state.keys.has(state.solved)||!state.boxKeys.has(state.solved)||state.gatePanelChapter===state.solved)return;
- state.open=false;
- state.gatePanelChapter=state.solved;
- $("slotOne").textContent="🔑 FIRST KEY · READY";
- $("slotTwo").textContent="🔑 CHEST KEY · READY";
+ state.open=false;state.gatePanelChapter=state.solved;
+ $("slotOne").textContent='🔑 FIRST KEY · READY';$("slotTwo").textContent='🔑 CHEST KEY · READY';
  $("slotOne").disabled=true;$("slotTwo").disabled=true;
- $("gateCoinCost").textContent=GATE_COIN_COST;
- $("gateCoinHave").textContent=state.coins;
- // Keep Submit clickable: it explains the missing amount instead of looking broken.
- $("gateSubmit").disabled=false;
- $("gateSubmit").textContent=state.coins>=GATE_COIN_COST?"Submit keys & coins":"Submit (need "+GATE_COIN_COST+" coins)";
- $("gateFeedback").textContent=state.coins>=GATE_COIN_COST
-  ?"Both keys are ready. Submit your keys and 5 gold coins."
-  :"Both keys are ready. Collect "+(GATE_COIN_COST-state.coins)+" more gold coin(s), then press Submit.";
- $("gatePanel").hidden=false;
+ $("gateFeedback").textContent='Both golden keys are ready. Submit them to unlock this gate.';
+ $("gateSubmit").disabled=false;$("gateSubmit").textContent='Submit keys & open gate';$("gatePanel").hidden=false;
 }
-function flyOfferItems(){
- const panel=$("gatePanel").getBoundingClientRect();
- const targetX=panel.left+panel.width/2,targetY=panel.top+panel.height/2;
- const sources=[$("key"),$("coins")];
- const symbols=["🔑","🔑","🪙","🪙","🪙"];
- symbols.forEach((symbol,index)=>{
-  const source=sources[index<2?0:1].getBoundingClientRect();
-  const flyer=document.createElement("div");
-  flyer.className="offer-flyer";flyer.textContent=symbol;
-  flyer.style.left=(source.left+source.width/2)+"px";
-  flyer.style.top=(source.top+source.height/2)+"px";
-  document.body.appendChild(flyer);
-  const dx=targetX-(source.left+source.width/2),dy=targetY-(source.top+source.height/2);
-  requestAnimationFrame(()=>{flyer.style.transform="translate("+dx+"px,"+dy+"px) scale(.25) rotate(540deg)";flyer.style.opacity="0";});
-  setTimeout(()=>flyer.remove(),780);
- });
+function makeRoyalKey(){
+ const key=new THREE.Group();
+ const gold=new THREE.MeshStandardMaterial({color:0xffd15c,metalness:.88,roughness:.19,emissive:0x7a4308,emissiveIntensity:.42});
+ const darkGold=new THREE.MeshStandardMaterial({color:0xb77927,metalness:.82,roughness:.24});
+ const bow=new THREE.Mesh(new THREE.TorusGeometry(.22,.075,10,28),gold);bow.position.y=.42;key.add(bow);
+ const centre=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),darkGold);centre.position.y=.42;key.add(centre);
+ const shaft=new THREE.Mesh(new THREE.BoxGeometry(.105,.54,.09),gold);shaft.position.y=.08;key.add(shaft);
+ const toothA=new THREE.Mesh(new THREE.BoxGeometry(.22,.11,.1),darkGold);toothA.position.set(.055,-.12,0);key.add(toothA);
+ const toothB=new THREE.Mesh(new THREE.BoxGeometry(.18,.1,.1),darkGold);toothB.position.set(-.025,-.27,0);key.add(toothB);
+ const glint=new THREE.PointLight(0xffd36b,1.25,3.5);glint.position.set(0,.35,.3);key.add(glint);return key;
+}
+function beginGateUnlock(chapter){
+ const lock=gateLocks[chapter];if(!lock)return;const keys=[];
+ for(const side of [-1,1]){
+  const target=lock.localToWorld(new THREE.Vector3(side*.68,.48,.84));
+  const start=target.clone().add(new THREE.Vector3(side*2.25,1.65,2.6));
+  const mesh=makeRoyalKey();mesh.position.copy(start);mesh.rotation.z=side*.48;scene.add(mesh);keys.push({mesh,start,target,side});
+ }
+ gateUnlockAnimations.push({chapter,lock,keys,started:performance.now(),duration:1450});
+ state.open=true;$("gatePanel").hidden=true;banner('The royal keys awaken','Two golden keys are drawn towards the ancient lock…");beep([523,659,784,988]);
 }
 function submitGateOffer(){
- if($("gatePanel").hidden)return;
- const chapter=state.solved;
- if(chapter>=N||state.gatePanelChapter!==chapter||!state.keys.has(chapter)||!state.boxKeys.has(chapter)){
-  $("gateFeedback").textContent="Both keys must be collected before submitting.";
-  return;
- }
- if(state.coins<GATE_COIN_COST){
-  $("gateFeedback").textContent="You need "+(GATE_COIN_COST-state.coins)+" more gold coin(s). Keep walking along the path, then press Submit again.";
-  $("gateSubmit").textContent="Submit (need "+(GATE_COIN_COST-state.coins)+" more)";
-  return;
- }
- flyOfferItems();
- state.coins-=GATE_COIN_COST;
- state.submitted.add("hidden");state.submitted.add("box");
- state.offering=true;
- $("gateSubmit").disabled=true;
- $("gateSubmit").textContent="Offer accepted ✓";
- $("slotOne").textContent="✨ FIRST KEY · OFFERED";
- $("slotTwo").textContent="✨ CHEST KEY · OFFERED";
- $("slotOne").classList.add("offering");$("slotTwo").classList.add("offering");
- $("gateCoinHave").textContent="−"+GATE_COIN_COST+" · OFFERED";
- $("gateFeedback").textContent="Your two keys and 5 gold coins are entering the royal offer…";
- const lock=gateLocks[chapter];
- if(lock)lock.children.forEach(o=>{if(o.material&&o.material.emissive)o.material.emissive.setHex(0x9b6418);});
- beep([523,659,784,988]);
- setTimeout(()=>{
-  if(state.gatePanelChapter!==chapter||state.solved!==chapter)return;
-  $("gatePanel").hidden=true;
-  showTrial("gate",chapter);
- },900);
+ if($("gatePanel").hidden||$("gateSubmit").disabled)return;const chapter=state.solved;
+ if(chapter>=N||state.gatePanelChapter!==chapter||!state.keys.has(chapter)||!state.boxKeys.has(chapter)){ $("gateFeedback").textContent='Collect both golden keys first.';return; }
+ beginGateUnlock(chapter);
 }
-$("gateSubmit").addEventListener("click",submitGateOffer);
+$("gateSubmit").addEventListener('click',submitGateOffer);
 function move(dt) {
   if (!state.playing || state.open) return;
   const f = (keys.KeyW||keys.ArrowUp?1:0) - (keys.KeyS||keys.ArrowDown?1:0);
@@ -864,6 +831,12 @@ function frame(t) {
   sky.position.copy(camera.position); stars.position.set(cam.x, 0, cam.z);
   moon.position.set(cam.x-110, 110, cam.z-300);
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
+  for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
+    const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
+    anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.48*(1-eased)+(p>.76?side*((p-.76)/.24)*.72:0);mesh.rotation.y=Math.sin(p*Math.PI)*.22;});
+    if(p>=1){const lift=Math.min(1,(elapsed-anim.duration)/430),shackle=anim.lock.children[0],inner=anim.lock.children[1];shackle.position.y=1.02+lift*.72;shackle.rotation.z=lift*.18;inner.position.y=1.02+lift*.72;inner.rotation.z=lift*.18;}
+    if(elapsed>anim.duration+650){anim.keys.forEach(k=>scene.remove(k.mesh));anim.lock.visible=false;gateUnlockAnimations.splice(ai,1);state.open=false;state.gatePanelChapter=-1;banner('Gate unlocked!','The ancient lock releases. The royal gates are opening…');beep([784,988,1175,1568,2093]);advance();}
+  }
   gates.forEach((g,i)=>{
     const target=i<state.solved?1:0;
     g.userData.openProgress=Math.min(target,g.userData.openProgress+dt*1.35);
