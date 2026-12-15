@@ -562,11 +562,15 @@ go:[
 ["What does []int{4,8}[1] return?","8","4","1"],
 ["How do you check a Go error?","err != nil","err == true","err > 0"]
 ]};
+const skyTrials={
+python:["SKY CITADEL · ADVANCED PYTHON","A function adds every even number in [2,3,4,5]. What does it return?","6","9","14"],
+go:["SKY CITADEL · ADVANCED GO","A loop adds every even number in []int{2,3,4,5}. What is the total?","6","9","14"]
+};
 function showTrial(stage,index,batRef=null){
- const data=stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
+ const data=stage==="sky"?skyTrials[state.language==="go"?"go":"python"].slice(1):stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
  pendingTrial={stage,index,batRef};state.open=true;
- $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"The treasure guardian's lock":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":"Bat attack · Emergency code";
- $("relicQuestion").textContent=data[0]+" "+data[1];
+ $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"The treasure guardian's lock":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":stage==="sky"?"Sky Citadel · Final trial":"Bat attack · Emergency code";
+ $("relicQuestion").textContent=stage==="sky"?data[0]+" "+data[1]:data[0]+" "+data[1];
  const answers=$("relicAnswers");answers.replaceChildren();
  data.slice(2).forEach((label,n)=>{const b=document.createElement("button");b.className="primary";b.textContent=label;b.onclick=()=>answerTrial(n);answers.appendChild(b);});
  $("relicFeedback").textContent="Choose carefully. Every seal tests a different skill.";
@@ -581,6 +585,7 @@ function answerTrial(choice){
  else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The gate is opening…";beep([392,494,587,784,988]);setTimeout(()=>{const gate=gates[index];if(gate){gate.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=.04;});gate.position.y=-7;} $("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();},850);return;}
  else if(stage==="bat"&&batRef){batRef.active=false;batRef.group.visible=false;state.batsCleared=(state.batsCleared||0)+1;banner("One bat driven away!","Keep moving — the remaining bats are still guarding the path.");beep([740,520,360]);}
  else if(stage==="wheel"){const wheel=hazardWheels.find(h=>h.chapter===index);if(wheel){wheel.cleared=true;wheel.rig.visible=false;}banner("Iron wheel disabled!","The path is clear. Continue to the key.");beep([740,880,1174]);}
+ else if(stage==="sky"){state.won=true;state.coins+=250;$("win").querySelector("h2").textContent="ASCENSION COMPLETE";$("win").querySelectorAll("p")[0].textContent="YOU CONQUERED THE SKY CITADEL";$("win").querySelectorAll("p")[1].textContent="You mastered the final advanced challenge. The World Beyond is yours!";$("winGoldLine").hidden=false;$("score").textContent=state.coins;$("skyJourney").hidden=true;$("win").hidden=false;state.open=true;beep([523,659,784,1047,1319,1568,2093]);}
  pendingTrial=null;$("relicRiddle").hidden=true;state.open=false;
 }
 
