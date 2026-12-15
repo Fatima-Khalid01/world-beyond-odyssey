@@ -182,6 +182,25 @@ function buildIsland(i) {
   }
   const estateGround=add(new THREE.PlaneGeometry(30,34),matte(0x777b68),0,-.12,mid,estate);
   estateGround.rotation.x=-Math.PI/2;estateGround.receiveShadow=true;goCourtyard.push(estateGround);
+  // A walk-in royal hall with side galleries and a sealed rear vault.
+  const interior=new THREE.Group();estate.add(interior);
+  const floor=add(new THREE.PlaneGeometry(17,25),matte(0xc8bda5),0,.035,mid+1,interior);
+  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
+  const wallAt=(name,x,z,height=5,rot=0)=>place(name,x,0,z,height,rot,interior);
+  wallAt("wall",-8.3,mid+1,5,Math.PI/2);wallAt("wall",8.3,mid+1,5,Math.PI/2);
+  wallAt("wall",-8.3,mid-8,5,Math.PI/2);wallAt("wall",8.3,mid-8,5,Math.PI/2);
+  wallAt("wall_archedwindow_open",-4.2,mid-11,5);wallAt("wall_archedwindow_open",4.2,mid-11,5);wallAt("wall_doorway",0,mid-11,5);
+  for(const side of [-1,1]){
+    wallAt("wall_archedwindow_open",side*8.1,mid-3,4.6,Math.PI/2);
+    wallAt("shelf_large",side*6.6,mid-3,2.5,side*Math.PI/2);
+    place("torch_lit",side*7.4,1.2,mid+3,1.8,0,interior);
+    flames.push(add(new THREE.SphereGeometry(.13,10,8),glow(0xffb45a),side*7.4,2.9,mid+3,interior));
+  }
+  wallAt("wall_doorway",0,mid-15,5);
+  place("chest_gold",0,0,mid-18,2.4,0,interior);
+  place("table_long_decorated_A",0,0,mid-5,1.1,0,interior);
+  place("coin_stack_large",-2.2,0,mid-5,1,0,interior);place("coin_stack_large",2.2,0,mid-5,1,0,interior);
+  const vaultGlow=new THREE.PointLight(0xffcf75,2.2,18);vaultGlow.position.set(0,3,mid-17);interior.add(vaultGlow);
 }
 
 function buildHall() {                     // the great hall behind the last gate
@@ -337,17 +356,35 @@ const near = (x, z, d) => Math.hypot(cam.x-x, cam.z-z) < d;
 const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 4.2;
 const hasKey = (i = state.solved) => state.keys.has(i);
 
+let pendingRelic=null;
+function showRelicRiddle(kind,index){
+  const go=state.language==="go";pendingRelic={kind,index};state.open=true;
+  $("relicTitle").textContent=kind==="key"?"The key bears a strange inscription":"The treasure chest is sealed";
+  $("relicQuestion").textContent=kind==="key"?(go?"In Go, which operator declares a new local variable?":"In Python, which operator assigns a value to a variable?"):"Which keyword starts a conditional branch in both Python and Go?";
+  const options=kind==="key"?(go?[":=","==","=>"]:["=","==",":="]):["for","if","func"];
+  const answers=$("relicAnswers");answers.replaceChildren();
+  $("relicFeedback").textContent=kind==="key"?"A whisper says: Knowledge is the first key.":"The lock clicks softly. One final thought will reveal what is inside.";
+  options.forEach((label,n)=>{const b=document.createElement("button");b.className="primary";b.textContent=label;b.onclick=()=>answerRelic(n);answers.appendChild(b);});
+  $("relicRiddle").hidden=false;
+}
+function answerRelic(choice){
+  if(!pendingRelic)return;
+  const {kind,index}=pendingRelic,go=state.language==="go";
+  const correct=kind==="key"?choice===0:choice===1;
+  if(!correct){$("relicFeedback").textContent="Not quite. Read the language clue and try again.";beep([220,196]);return;}
+  if(kind==="key"){state.keys.add(index);keyItems[index].key.visible=false;keyItems[index].light.visible=false;banner("The first seal is yours","A second golden glimmer is waiting nearby.");beep([660,880,1320]);}
+  else{state.boxKeys.add(index);const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-0.9;b.lid.position.y=1.25;b.light.visible=false;banner("The chest has opened","You found the second seal. Return to the gate and solve its code riddle.");beep([784,988,1174]);}
+  pendingRelic=null;$("relicRiddle").hidden=true;state.open=false;
+}
+$("relicClose").onclick=()=>{pendingRelic=null;$("relicRiddle").hidden=true;state.open=false;};
+
 function collect() {
+  if(state.open)return;
   learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner("A new lesson awaits",LEARNING_PATH[state.language || "python"][s.index].label+" · Your lesson is ready.");openPuzzle();}});
   if (!state.learning && state.solved<N) {
     const i=state.solved,k=keyItems[i],b=keyBoxes[i];
-    if(!state.keys.has(i)&&k&&near(k.x,k.z,2.3)){
-      state.keys.add(i);k.key.visible=false;k.light.visible=false;beep([660,880,1320]);
-      banner("A little golden discovery!","Lovely! Your next key is tucked away nearby. Follow the quiet golden glimmer.");
-    }else if(state.keys.has(i)&&!state.boxKeys.has(i)&&b&&near(b.x,b.z,2.0)){
-      b.opened=true;b.lid.rotation.x=-0.9;b.lid.position.y=1.25;b.light.visible=false;
-      state.boxKeys.add(i);beep([784,988,1174]);banner("You found the hidden treasure!","Both keys are yours. Head back to the royal gate and solve its code riddle.");
-    }
+    if(!state.keys.has(i)&&k&&near(k.x,k.z,2.3))showRelicRiddle("key",i);
+    else if(state.keys.has(i)&&!state.boxKeys.has(i)&&b&&near(b.x,b.z,2.0))showRelicRiddle("box",i);
   }
   if (!state.learning) coins.forEach(c => {
     if (c.m.visible && near(c.x, c.z, 1.1)) { c.m.visible = false; state.coins++; beep([988,1318], "triangle"); }
