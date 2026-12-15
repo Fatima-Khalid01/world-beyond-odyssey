@@ -167,6 +167,17 @@ function buildIsland(i) {
     pillar.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();if(o.material.color)o.material.color.set(0xffd4e9);}});
     const hedge=add(new THREE.BoxGeometry(1.8,1.15,.7),matte(0xb86e9a),-side*7.4,.55,z+5+k*3.3, palace);
     hedge.rotation.y=side*.12;
+    // Rose-garden beds and crystal arches make the Go realm a distinct palace landscape.
+    const bed=add(new THREE.CylinderGeometry(1.15,1.35,.42,12),matte(0x9d557e),side*7.2,.22,z+12+k*1.1,palace);
+    for(let petal=0;petal<5;petal++){
+      const angle=petal*Math.PI*2/5;
+      const rose=add(new THREE.SphereGeometry(.32,8,6),glow(0xffb7dc),side*7.2+Math.cos(angle)*.55,.9,z+12+k*1.1+Math.sin(angle)*.55,palace);
+      rose.scale.set(1,.65,1);
+    }
+    if(k%2===0){
+      const arch=add(new THREE.TorusGeometry(2.2,.22,8,24,Math.PI),matte(0xffc8e5),side*7.2,2.5,z+9+k*2.5,palace);
+      arch.rotation.z=Math.PI;
+    }
   }
   const fountain=add(new THREE.CylinderGeometry(1.2,1.5,.5,16),matte(0xf0a8cf),0,.25,z+18,palace);
   add(new THREE.CylinderGeometry(.28,.28,2.2,12),glow(0xffd2e8),0,1.45,z+18,palace);
@@ -338,10 +349,10 @@ function collect() {
   }
   if (!state.won && state.solved === N && near(0, END-5.5, 3)) {
     state.won = true; if(!state.learning) state.coins += 100; beep([523,659,784,1047,1319]);
-    if(state.learning){$("win").querySelector("h2").textContent="Learning path complete";$("win").querySelectorAll("p")[0].textContent="YOU MASTERED THE WORLD BEYOND";$("win").querySelectorAll("p")[1].textContent="You explored the Go learning path and completed its programming challenges.";$("winGoldLine").hidden=true;}else{$("win").querySelector("h2").textContent="The World Beyond is yours";$("winGoldLine").hidden=false;}
+    if(state.learning){$("win").querySelector("h2").textContent="Learning path complete";$("win").querySelectorAll("p")[0].textContent="YOU MASTERED THE WORLD BEYOND";$("win").querySelectorAll("p")[1].textContent="You explored the ${state.language.toUpperCase()} learning path and completed its programming challenges.";$("winGoldLine").hidden=true;}else{$("win").querySelector("h2").textContent="The World Beyond is yours";$("winGoldLine").hidden=false;}
     $("score").textContent = state.coins; $("win").hidden = false; state.open = true;
     if (treasureGlow) treasureGlow.intensity = 5.5;
-    banner(state.learning ? "Learning path complete" : "The final treasure is yours", state.learning ? "You completed the Go programming path." : "You completed all eight adventure realms.");
+    banner(state.learning ? "Learning path complete" : "The final treasure is yours", state.learning ? `You completed the ${state.language.toUpperCase()} programming path.` : "You completed all eight challenge realms.");
   }
 }
 
@@ -354,7 +365,7 @@ function hud() {
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
   $("tip").textContent = !state.playing || state.open ? ""
-    : state.won ? "You claimed the treasure. Well done!" : state.learning && state.solved < N && !state.learned.has(state.solved) ? "Find the glowing parchment on this island and study its lesson." : state.solved === N ? (state.learning ? "You completed the Go path. Open the final hall." : "Open the golden chest in the great hall.")
+    : state.won ? "You claimed the treasure. Well done!" : state.learning && state.solved < N && !state.learned.has(state.solved) ? "Find the glowing parchment on this island and study its lesson." : state.solved === N ? (state.learning ? `You completed the ${state.language.toUpperCase()} path. Open the final hall.` : "Open the golden chest in the great hall.")
     : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Press E for the "+CHAMBERS[state.solved].name+" practice quiz" : "Find this island’s glowing lesson scroll.") : (state.keys.has(state.solved) && state.boxKeys.has(state.solved) ? (state.codeKeys.has(state.solved)?"Press E to submit both keys at the gate.":"Press E at the gate to solve its code challenge.") : state.keys.has(state.solved) ? "Follow the hint to the treasure box. Press E to open it, then A to take the key." : "Find the golden light. Press E to interact, then A to accept the key."))
     : state.keys.has(state.solved) && state.boxKeys.has(state.solved) ? "Return to the gate and press E for the code challenge." : state.keys.has(state.solved) ? "Find the treasure box shown by the new hint. Press E, then A." : "Find the golden light. Press E, then A to accept the first key.";
 }
@@ -457,6 +468,7 @@ function acceptInteraction(){
 }
 function start() {
   cam.yaw = 0; state.playing = true; $("start").hidden = true; document.activeElement.blur();
+  keyBoxes.forEach(b=>{b.group.visible=!state.learning;b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=!state.learning;});
   if(state.learning){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
   audio = new (window.AudioContext || window.webkitAudioContext)();
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
@@ -469,8 +481,11 @@ function setRealm(language){
  realmPaletteMeshes.forEach(({mesh,original})=>mesh.material.color.set(language==="go"?0xe6a4c9:original));
  scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){
    if(!o.userData.realmBaseColor)o.userData.realmBaseColor=o.material.color.clone();
-   o.material.color.copy(language==="go"?new THREE.Color(0xe6a4c9):o.userData.realmBaseColor);
+   const hsl={h:0,s:0,l:0};o.userData.realmBaseColor.getHSL(hsl);
+   if(language!=="go")o.material.color.copy(o.userData.realmBaseColor);
+   else if(hsl.h>0.52&&hsl.h<0.78&&hsl.s>0.16)o.material.color.set(0xe6a4c9);
  }});
+ sea.material.color.set(language==="go"?0xc978a9:0x2b5c9c);
 
  scene.fog.color.set(language==="go"?0xe6a9c9:0xd98f9a);
  sun.color.set(language==="go"?0xffc4df:0xffd2a8);
