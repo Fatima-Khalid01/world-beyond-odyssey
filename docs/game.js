@@ -486,17 +486,19 @@ function setRealm(language){
  pythonRealmDecor.forEach(g=>g.visible=language==="python");
  pythonCommonDecor.forEach(g=>g.visible=language==="python");
  goRealmDecor.forEach(g=>g.visible=language==="go");
- realmPaletteMeshes.forEach(({mesh,original})=>mesh.material.color.set(language==="go"?0xe6a4c9:original));
+ realmPaletteMeshes.forEach(({mesh,original})=>mesh.material.color.set(original));
+ terrainMeshes.forEach(m=>m.visible=language==="python");
+ pathMeshes.forEach(m=>m.visible=language==="python");
+ goCourtyard.forEach(m=>m.visible=language==="go");
  scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){
    if(!o.userData.realmBaseColor)o.userData.realmBaseColor=o.material.color.clone();
    const hsl={h:0,s:0,l:0};o.userData.realmBaseColor.getHSL(hsl);
-   if(language!=="go")o.material.color.copy(o.userData.realmBaseColor);
-   else if(hsl.h>0.52&&hsl.h<0.78&&hsl.s>0.16)o.material.color.set(0xe6a4c9);
+   o.material.color.copy(o.userData.realmBaseColor);
  }});
- sea.material.color.set(language==="go"?0xc978a9:0x2b5c9c);
+ sea.material.color.set(0x2b5c9c);
 
- scene.fog.color.set(language==="go"?0xe6a9c9:0xd98f9a);
- sun.color.set(language==="go"?0xffc4df:0xffd2a8);
+ scene.fog.color.set(language==="go"?0xc9c1a8:0xd98f9a);
+ sun.color.set(language==="go"?0xffe2b3:0xffd2a8);
  const hemi=scene.children.find(o=>o.isHemisphereLight);
  if(hemi){hemi.color.set(language==="go"?0xfff0d2:0xb9c4ff);hemi.groundColor.set(language==="go"?0x52634a:0x4a5a3a);}
 }
