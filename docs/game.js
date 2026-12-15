@@ -167,11 +167,8 @@ function buildIsland(i) {
     const side=k%2?1:-1, px=side*(5.8+(k%3)*1.1), pz=z+4+k*3.1;
     place(k%2?"tree_single_A":"tree_single_B",px,0,pz,4.5+(k%3),k*.7,grove);
     const orb=add(new THREE.IcosahedronGeometry(.32,1),glow(0x8dffc4),px,2.4,pz,grove); spin.push(orb);
-    const castle=place(k%3===0?"building_tower_A_blue":"building_castle_blue",side*7.6,0,z+7+k*4.2,k%3===0?8.5:7.2,side*.08,palace);
-    castle.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();if(o.material.color)o.material.color.set(0xe4d9c2);}});
-    const columnBase=add(new THREE.CylinderGeometry(.65,.82,.65,10),matte(0xc7a65c),-side*5.8,.32,z+6+k*3.4,palace);
-    const statue=add(new THREE.OctahedronGeometry(.62),glow(0xe8d7a7),-side*5.8,1.35,z+6+k*3.4,palace);
-    const hedge=add(new THREE.BoxGeometry(1.8,1.15,.7),matte(0xb86e9a),-side*7.4,.55,z+5+k*3.3, palace);
+    // Open landscaped court: no reused castle prefabs, wooden props or pillar plinths.
+    const hedge=add(new THREE.BoxGeometry(2.2,.65,.9),matte(0x426b4a),-side*7.4,.32,z+5+k*3.3,palace);
     hedge.rotation.y=side*.12;
     // Rose-garden beds and crystal arches make the Go realm a distinct palace landscape.
     const bed=add(new THREE.CylinderGeometry(1.15,1.35,.42,12),matte(0x426b4a),side*7.2,.22,z+12+k*1.1,palace);
