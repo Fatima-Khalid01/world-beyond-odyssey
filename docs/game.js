@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const GAP = 26, N = CHAMBERS.length;
 const gateZ = i => -GAP*(i+1);
 const END = gateZ(N-1) - 30;   // great hall
-const state = { address: "", solved: 0, open: false, playing: false, save: false, coins: 0,
+const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0,
   keys: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, learning:false };
 const cam = { x: 0, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
@@ -172,16 +172,29 @@ function buildHall() {                     // the great hall behind the last gat
 }
 
 
-const LEARNING_PATH = [
- {world:0,lesson:1,label:"Variables & values",q:"Which Go operator declares a new local variable?",opts:[":=","==","+="],correct:0},
- {world:0,lesson:2,label:"Types & conversions",q:"What is 7 / 2 when both values are int?",opts:["3.5","3","2"],correct:1},
- {world:0,lesson:3,label:"Operators",q:"What is the remainder operator in Go?",opts:["/","%","*"],correct:1},
- {world:0,lesson:4,label:"Conditions",q:"Which branch runs when an if condition is false?",opts:["if block","else block","both"],correct:1},
- {world:0,lesson:5,label:"Loops",q:"What does i++ do?",opts:["Adds 1 to i","Stops the loop","Resets i"],correct:0},
- {world:0,lesson:6,label:"Functions",q:"Which keyword sends a result back from a function?",opts:["break","return","package"],correct:1},
- {world:0,lesson:7,label:"Slices",q:"Which built-in function returns a slice's element count?",opts:["size","count","len"],correct:2},
- {world:0,lesson:11,label:"Interfaces",q:"How does a Go type satisfy an interface?",opts:["By implementing its methods","By adding an implements keyword","By importing the interface"],correct:0}
-];
+const LEARNING_PATH = {
+ python:[
+  {label:"Variables & Values",lesson:"Store information in a named box. A variable gives a value a name so you can reuse it.",q:"Which line stores the value 7 in a variable named score?",opts:["score = 7","7 = score","let score := 7"],correct:0,code:"score = 7"},
+  {label:"Data Types",lesson:"Python has types such as int, float, str and bool. The type describes what kind of value is stored.",q:"Which type represents the text hello?",opts:["int","str","bool"],correct:1,code:"name = 'hello'"},
+  {label:"Operators",lesson:"Operators perform calculations and comparisons. The % operator gives the remainder after division.",q:"What is 17 % 5?",opts:["2","3","5"],correct:0,code:"17 % 5 = 2"},
+  {label:"Conditions",lesson:"if and else let your program choose a path based on whether a condition is true.",q:"Which keyword starts a conditional branch in Python?",opts:["when","if","case"],correct:1,code:"if score >= 50:\n    print('Pass')"},
+  {label:"Loops",lesson:"A for loop repeats an action for each item in a sequence. range(3) produces 0, 1 and 2.",q:"How many times does range(4) repeat in a for loop?",opts:["3","4","5"],correct:1,code:"for i in range(4):\n    print(i)"},
+  {label:"Functions",lesson:"Define reusable behavior with def. Parameters let a function receive information.",q:"Which keyword defines a function in Python?",opts:["func","function","def"],correct:2,code:"def greet(name):\n    return 'Hi ' + name"},
+  {label:"Lists",lesson:"A list stores an ordered collection. Indexing starts at zero, so items[0] is the first item.",q:"What is the first index in a Python list?",opts:["0","1","-1"],correct:0,code:"colors = ['red', 'blue']"},
+  {label:"Dictionaries",lesson:"A dictionary stores key-value pairs. Use a key to look up its matching value.",q:"Which brackets create a Python dictionary literal?",opts:["[]","{}","()"],correct:1,code:"student = {'name': 'Ava'}"}
+ ],
+ go:[
+  {label:"Variables & Values",lesson:"Go uses := to declare and initialize a local variable. The compiler infers its type from the value.",q:"Which operator declares a new local variable in Go?",opts:[":=","==","+="],correct:0,code:"score := 7"},
+  {label:"Types & Conversions",lesson:"Go is statically typed. Common types include int, float64, string and bool.",q:"What is 7 / 2 when both values are int in Go?",opts:["3.5","3","2"],correct:1,code:"result := 7 / 2"},
+  {label:"Operators",lesson:"Go supports arithmetic operators. The % operator returns the remainder for integer division.",q:"What is the remainder operator in Go?",opts:["/","%","*"],correct:1,code:"17 % 5 = 2"},
+  {label:"Conditions",lesson:"An if statement runs its block when its condition is true. else handles the other path.",q:"Which branch runs when an if condition is false?",opts:["if block","else block","both"],correct:1,code:"if score >= 50 {\n    fmt.Println(\"Pass\")\n} else {\n    fmt.Println(\"Try again\")\n}"},
+  {label:"Loops",lesson:"Go uses for as its looping keyword. A loop can repeat while a condition remains true.",q:"What does i++ do in Go?",opts:["Adds 1 to i","Stops the loop","Resets i"],correct:0,code:"for i := 0; i < 3; i++ {\n    fmt.Println(i)\n}"},
+  {label:"Functions",lesson:"Use func to define a function. return sends a result back to the caller.",q:"Which keyword sends a result back from a function?",opts:["break","return","package"],correct:1,code:"func double(n int) int {\n    return n * 2\n}"},
+  {label:"Slices",lesson:"A slice is a flexible view over an array. len returns the number of elements it contains.",q:"Which built-in function returns a slice's element count?",opts:["size","count","len"],correct:2,code:"nums := []int{2, 4, 6}\nfmt.Println(len(nums))"},
+  {label:"Maps & Structs",lesson:"Maps store key-value pairs. Structs group related fields into one custom data type.",q:"Which Go type stores key-value pairs?",opts:["map","array","struct"],correct:0,code:"ages := map[string]int{\"Mia\": 21}"},
+  {label:"Interfaces",lesson:"A Go type satisfies an interface by implementing its required methods. No explicit implements keyword is needed.",q:"How does a Go type satisfy an interface?",opts:["By implementing its methods","By adding an implements keyword","By importing the interface"],correct:0,code:"type Speaker interface { Speak() }"}
+ ]
+};
 function buildLearningScrolls(){
  const paper=new THREE.MeshStandardMaterial({color:0xf4dba6,roughness:0.88});
  const gold=new THREE.MeshStandardMaterial({color:0xc99b55,metalness:0.5,roughness:0.35});
@@ -256,7 +269,7 @@ const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 4.2;
 const hasKey = () => state.keys.has(state.solved);
 
 function collect() {
-  learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner('Paper accepted · '+s.label,'Read the lesson, then reach the gate for a short practice quiz.');window.openOdysseyLesson?.(s.world,s.lesson);}});
+  learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner('Paper accepted · '+s.label,'Read the lesson, then reach the gate for a short practice quiz.');}});
   if (!state.learning) keyItems.forEach((k, i) => {
     if (i === state.solved && !state.keys.has(i) && near(k.x, k.z, 1.8)) {
       state.keys.add(i); beep([660,880,1320]);
@@ -326,7 +339,7 @@ function openPuzzle() {
   $("stageLabel").textContent = state.learning ? "PRACTICE QUIZ" : "LEARN";
   if(state.learning){
     $("learnStage").hidden=true;$("challengeStage").hidden=true;$("learningQuizStage").hidden=false;
-    const q=LEARNING_PATH[i];$("learningQuizQuestion").textContent=q.q;
+    const q=LEARNING_PATH[state.language || "go"][i];$("learningQuizQuestion").textContent=q.q;
     $("learningQuizAnswers").replaceChildren(...q.opts.map((label,n)=>{
       const b=button(label,()=>{
         [...$("learningQuizAnswers").children].forEach(x=>x.disabled=true);
@@ -367,7 +380,7 @@ function start() {
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
 }
-$("learnFirst").onclick=()=>{state.learning=true;start();banner("Welcome to the Learning Realm","Find the floating scrolls to open each learning world.");};
+function startLearning(language){ state.language=language; state.learning=true; state.solved=0; state.learned.clear(); learningScrolls.forEach(s=>{s.found=false;s.group.visible=true;}); start(); banner(language==="python"?"Welcome to the Emerald Grove":"Welcome to the Crystal Citadel",`Your ${language.toUpperCase()} journey begins. Find the glowing scrolls.`); }\n$("pythonStart").onclick=()=>startLearning("python");\n$("goStart").onclick=()=>startLearning("go");
 $("guest").onclick = () => {
   state.learning=false;
   state.address = "practice-player"; // deterministic local practice values
@@ -441,7 +454,7 @@ function frame(t) {
 try {
   await loadModels();
   buildWorld();
-  $("loading").textContent = ""; $("guest").disabled = $("learnFirst").disabled = $("enter").disabled = false;
+  $("loading").textContent = ""; $("guest").disabled = $("pythonStart").disabled = $("goStart").disabled = false;
   requestAnimationFrame(frame);
 } catch (err) {
   $("loading").textContent = "Could not load the world. Refresh the page.";
