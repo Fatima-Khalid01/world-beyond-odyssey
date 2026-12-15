@@ -12,9 +12,9 @@ const cam = { x: 0, y: 2.3, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
 
 let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:true});}
-catch(error){const loading=$("loading");if(loading)loading.textContent="WebGL could not start on this browser or device. Try updating your browser or using a device with WebGL support.";throw error;}
-renderer.shadowMap.enabled = true;
+try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:false,powerPreference:"high-performance"});}
+catch(error){const loading=$("loading");if(loading)loading.textContent="WebGL could not start on this browser or device. Try updating your browser or graphics driver.";throw error;}
+renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 600);
@@ -22,7 +22,7 @@ camera.rotation.order = "YXZ";
 scene.fog = new THREE.Fog(0xd98f9a, 45, 170);
 scene.add(new THREE.HemisphereLight(0xb9c4ff, 0x4a5a3a, 1.5));
 const sun = new THREE.DirectionalLight(0xffd2a8, 2.4);
-sun.castShadow = true;
+sun.castShadow = false;
 sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, far: 90 });
 scene.add(sun, sun.target);
@@ -66,7 +66,7 @@ const HEX = ["building_castle_blue","building_castle_red","building_tower_A_blue
   "trees_A_medium","trees_B_small","rock_single_A","rock_single_C","mountain_A_grass_trees","mountain_B_grass_trees","cloud_big"];
 const DUN = ["chest","chest_gold","key","torch_lit","banner_blue","banner_red","pillar_decorated","wall","wall_doorway",
   "wall_archedwindow_open","shelf_large","coin","coin_stack_large","barrel_large","crates_stacked","candle_triple","table_long_decorated_A"];
-const models = {};
+const models = {}, modelBounds = {};
 async function loadModels() {
   const loader = new GLTFLoader();
   const all = [...HEX.map(n => [n, n+".gltf"]), ...DUN.map(n => [n, n+".glb"])];
@@ -82,20 +82,18 @@ async function loadModels() {
       if(name.includes("castle")||name.includes("tower")){const roof=new THREE.Mesh(new THREE.ConeGeometry(1.05,1.25,5),new THREE.MeshStandardMaterial({color:0x7b293d,roughness:.7}));roof.position.y=2;model.add(roof);}
       if(name.includes("tree")){body.geometry=new THREE.CylinderGeometry(.12,.2,1.5,6);body.position.y=.75;const crown=new THREE.Mesh(new THREE.ConeGeometry(.9,2.1,7),fallbackMat);crown.position.y=2.2;model.add(crown);}
     }
-    model.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
-    models[name]=model;$("loading").textContent=`Building the world... ${Math.round(++done/all.length*100)}%`;
+    model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+    models[name]=model; modelBounds[name]=new THREE.Box3().setFromObject(model); $("loading").textContent=`Building the world... ${Math.round(++done/all.length*100)}%`;
   }));
-  // Lightweight CC0 animated bat model; the game remains playable if this optional host is unavailable.
-  try {
-    const bat=await loader.loadAsync("https://tevy.dev/models/bat/v1/lod1.glb");
-    batTemplate=bat;
-  } catch(err) { console.warn("Optional animated bat asset could not be loaded:",err); }
+  // Load the optional bat in the background so it cannot block world startup.
+  loader.load("https://tevy.dev/models/bat/v1/lod1.glb", bat=>{batTemplate=bat;}, undefined,
+    err=>console.warn("Optional animated bat asset could not be loaded:",err));
 }
 // Place a model so that it is `height` units tall and stands on y.
 function place(name, x, y, z, height, rot = 0, parent = scene) {
   if(name==="pillar_decorated"){const empty=new THREE.Group();parent.add(empty);return empty;}
   const g = models[name].clone(true);
-  const box = new THREE.Box3().setFromObject(models[name]);
+  const box = modelBounds[name] || new THREE.Box3().setFromObject(models[name]);
   const s = height / Math.max(0.001, box.max.y - box.min.y);
   g.scale.setScalar(s); g.rotation.y = rot; g.position.set(x, y - box.min.y*s, z);
   parent.add(g); return g;
@@ -190,7 +188,7 @@ function buildIsland(i) {
   }
   gates.push(barrier);
   // A monumental antique padlock: iron body, raised brass frame, shackle and two deep keyholes.
-  const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.75,z-.34);
+  const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.75,z+.34);
   const ironMat=new THREE.MeshStandardMaterial({color:0x252a30,metalness:.9,roughness:.29});
   const edgeMat=new THREE.MeshStandardMaterial({color:0x987044,metalness:.88,roughness:.24,emissive:0x241506});
   const brassMat=new THREE.MeshStandardMaterial({color:0xe4bd72,metalness:.9,roughness:.2,emissive:0x382006});
@@ -460,7 +458,7 @@ function makeRoyalKey(){
 function beginGateUnlock(chapter){
  const lock=gateLocks[chapter];if(!lock)return;const keys=[];
  for(const side of [-1,1]){
-  const target=lock.localToWorld(new THREE.Vector3(side*.68,.48,.84));
+  const target=lock.localToWorld(new THREE.Vector3(side*.68,0,.43));
   const start=target.clone().add(new THREE.Vector3(side*2.25,1.65,2.6));
   const mesh=makeRoyalKey();mesh.position.copy(start);mesh.rotation.z=side*.48;scene.add(mesh);keys.push({mesh,start,target,side});
  }
@@ -480,7 +478,9 @@ function move(dt) {
   const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), v = (keys.ShiftLeft ? 12 : 8)*dt/Math.max(1, Math.hypot(f, r));
   let x = cam.x + (s*f + c*r)*v, z = cam.z + (-c*f + s*r)*v;
   for (const [ox, oz, or] of solids) {                             // push out of props
-    const dx = x-ox, dz = z-oz, d = Math.hypot(dx, dz);
+    const dx = x-ox, dz = z-oz;
+    if (Math.abs(dx) >= or || Math.abs(dz) >= or) continue;
+    const d = Math.hypot(dx, dz);
     if (d < or && d > 0) { x = ox + dx/d*or; z = oz + dz/d*or; }
   }
   const limit = state.solved < N ? gateZ(state.solved)+1.6 : END-52;
@@ -815,17 +815,16 @@ view.addEventListener("pointermove", e => {
 
 CHAMBERS.forEach(() => $("dots").appendChild(document.createElement("i")));
 
-let last = 0;
+let last=0,lastHud=0,lastFrameDraw=0;
 function frame(t) {
-  requestAnimationFrame(frame);
-  try {
-  const dt = Math.min(0.05, (t-last)/1000); last = t;
+  if(t-lastFrameDraw<32){requestAnimationFrame(frame);return;}
+  const dt=Math.min(0.05,(t-last)/1000);last=t;lastFrameDraw=t;
   move(dt);
   updateWheelWarning();
   if (state.playing) collect(); else cam.yaw = Math.sin(t/5000)*0.2;
   const w = innerWidth, h = innerHeight, size = renderer.getSize(new THREE.Vector2());
   if (size.x !== w || size.y !== h) {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)); renderer.setSize(w, h, false);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 0.72)); renderer.setSize(w, h, false);
     camera.aspect = w/h; camera.updateProjectionMatrix();
   }
   camera.position.set(cam.x, cam.y||2.3, cam.z);
@@ -835,7 +834,7 @@ function frame(t) {
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
-    anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.48*(1-eased)+(p>.76?side*((p-.76)/.24)*.72:0);mesh.rotation.y=Math.sin(p*Math.PI)*.22;});
+    anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.48*(1-eased);mesh.rotation.y=Math.sin(p*Math.PI)*.22;});
     if(p>=1){const lift=Math.min(1,(elapsed-anim.duration)/430),shackle=anim.lock.children[0],inner=anim.lock.children[1];shackle.position.y=1.02+lift*.72;shackle.rotation.z=lift*.18;inner.position.y=1.02+lift*.72;inner.rotation.z=lift*.18;}
     if(elapsed>anim.duration+650){anim.keys.forEach(k=>scene.remove(k.mesh));anim.lock.visible=false;gateUnlockAnimations.splice(ai,1);state.open=false;state.gatePanelChapter=-1;banner('Gate unlocked!','The ancient lock releases. The royal gates are opening…');beep([784,988,1175,1568,2093]);advance();}
   }
@@ -890,13 +889,9 @@ function frame(t) {
   flames.forEach((f, i) => f.scale.setScalar(1 + 0.25*Math.sin(t/90 + i*3)));
   if(seaMaterial.userData.shader)seaMaterial.userData.shader.uniforms.uSeaTime.value=t/1000;
   if(healthHud)healthHud.hidden=!state.playing||state.learning;
-  hud();
-  } catch (frameError) {
-    console.error("World update error; keeping the 3D scene rendering:", frameError);
-  } finally {
-    try { renderer.render(scene, camera); }
-    catch (renderError) { console.error("3D render error:", renderError); }
-  }
+  if(t-lastHud>120){hud();lastHud=t;}
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
 }
 
 try {
