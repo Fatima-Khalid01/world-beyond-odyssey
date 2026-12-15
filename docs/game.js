@@ -52,8 +52,11 @@ const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute("position
 scene.add(stars);
 const moon = add(new THREE.SphereGeometry(16, 24, 12), new THREE.MeshBasicMaterial({ color: 0xfff1d8, fog: false }), 0, 0, 0);
 
-const seaGeo = new THREE.PlaneGeometry(900, 900, 90, 90).rotateX(-Math.PI/2);
-const sea = add(seaGeo, new THREE.MeshStandardMaterial({ color: 0x2b5c9c, roughness: 0.35, metalness: 0.25, flatShading: true }), 0, -11, 0);
+const seaGeo=new THREE.PlaneGeometry(900,900,24,24).rotateX(-Math.PI/2);
+const seaMaterial=new THREE.MeshStandardMaterial({color:0x2b5c9c,roughness:.35,metalness:.25,flatShading:true});
+seaMaterial.onBeforeCompile=shader=>{shader.uniforms.uSeaTime={value:0};seaMaterial.userData.shader=shader;shader.vertexShader="uniform float uSeaTime;\\n"+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\\ntransformed.y += sin(position.x*0.11+uSeaTime*0.9)*0.5+cos(position.z*0.09+uSeaTime*0.75)*0.5;");};
+seaMaterial.customProgramCacheKey=()=>"odyssey-sea-wave-v1";
+const sea=add(seaGeo,seaMaterial,0,-11,0);
 
 // ---- models ----
 const HEX = ["building_castle_blue","building_castle_red","building_tower_A_blue","building_tower_A_red","building_tower_B_blue",
@@ -108,23 +111,16 @@ const pythonRealmDecor = [], goRealmDecor = [], pythonCommonDecor = [];
 let treasureGlow;
 const GROUND = [0x4f8f6a, 0x5ea35c, 0x8a8f74, 0x3f7d5c, 0x9a8570, 0x6d78a8, 0x8a6f96, 0x7b7fa8];
 
-function buildSpikeWheel(z, index) {
-  const rig = new THREE.Group(); scene.add(rig);
-  const iron = new THREE.MeshStandardMaterial({color:0x34343a,metalness:.82,roughness:.3});
-  const edge = new THREE.MeshStandardMaterial({color:0x9b8c7c,metalness:.72,roughness:.34});
-  const wheel = new THREE.Group(); rig.add(wheel);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.18,.19,10,28),iron); wheel.add(ring);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.62,16),edge); hub.rotation.x=Math.PI/2; wheel.add(hub);
-  for(let n=0;n<12;n++){
-    const a=n*Math.PI/6;
-    const spike=new THREE.Mesh(new THREE.ConeGeometry(.17,.82,7),edge);
-    spike.position.set(Math.cos(a)*1.18,Math.sin(a)*1.18,0);
-    spike.rotation.z=a-Math.PI/2; wheel.add(spike);
-  }
-  wheel.rotation.y=Math.PI/2;
-  rig.position.set(0,1.45,z);
+function buildSpikeWheel(z,index){
+  const rig=new THREE.Group();scene.add(rig);
+  const iron=new THREE.MeshStandardMaterial({color:0x17191e,metalness:.9,roughness:.24}),worn=new THREE.MeshStandardMaterial({color:0x5d626a,metalness:.82,roughness:.3}),crimson=new THREE.MeshStandardMaterial({color:0x651b29,metalness:.72,roughness:.28,emissive:0x43000b,emissiveIntensity:.65});
+  const wheel=new THREE.Group();rig.add(wheel);
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(1.55,.23,14,40),iron));wheel.add(new THREE.Mesh(new THREE.TorusGeometry(.91,.13,10,32),worn));wheel.add(new THREE.Mesh(new THREE.TorusGeometry(.57,.075,8,28),crimson));
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.72,16),crimson);hub.rotation.x=Math.PI/2;wheel.add(hub);const axle=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,1.05,12),worn);axle.rotation.x=Math.PI/2;wheel.add(axle);
+  for(let n=0;n<20;n++){const angle=n*Math.PI/10,tooth=new THREE.Mesh(new THREE.ConeGeometry(.19,.92,7),worn);tooth.position.set(Math.cos(angle)*1.68,Math.sin(angle)*1.68,0);tooth.rotation.z=angle-Math.PI/2;wheel.add(tooth);const bolt=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),crimson);bolt.position.set(Math.cos(angle)*1.2,Math.sin(angle)*1.2,.2);wheel.add(bolt);}
+  for(let n=0;n<8;n++){const angle=n*Math.PI/4,blade=new THREE.Mesh(new THREE.ConeGeometry(.13,.72,6),iron);blade.position.set(Math.cos(angle)*.76,Math.sin(angle)*.76,.34);blade.rotation.z=angle-Math.PI/2;wheel.add(blade);}
+  wheel.rotation.y=Math.PI/2;rig.position.set(0,1.9,z);const coreLight=new THREE.PointLight(0xd71935,1.25,6);coreLight.position.set(0,0,1.2);rig.add(coreLight);
   hazardWheels.push({rig,wheel,z,phase:index*1.7,lastHit:0,chapter:index,cleared:false,warningActive:false});
-
 }
 function ensureDamageUI(){
   if(damageOverlay)return;
@@ -258,7 +254,7 @@ function buildIsland(i) {
   const grove = new THREE.Group(); grove.visible = false; scene.add(grove); pythonRealmDecor.push(grove);
   const palace = new THREE.Group(); palace.visible = false; scene.add(palace); goRealmDecor.push(palace);
   // Go realm: imported GLTF environment models only; no decorative primitive shapes.
-  const estate=new THREE.Group();estate.visible=false;scene.add(estate); // Intermediate chapters are gardens and ruins; the palace is reserved for the final destination.
+  const estate=new THREE.Group();estate.visible=false;scene.add(estate);goRealmDecor.push(estate); // Go-only royal architecture follows the selected realm.
   const grandPalace=place("building_castle_red",0,0,mid+13,20,0,estate);
   grandPalace.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   place("building_tower_A_red",-10,0,mid+5,10,0,estate);
@@ -305,113 +301,36 @@ function buildIsland(i) {
 }
 
 function buildHall() {
-  // Royal garden approach: a lush flower-lined stone walk, fountains and lanterns.
-  const gardenZ=END+8;
-  const pathMat=new THREE.MeshStandardMaterial({color:0xb6a58d,roughness:.92});
-  const grassMat=new THREE.MeshStandardMaterial({color:0x526b49,roughness:1});
-  const flowerMats=[0xe58eaf,0xf4cf75,0xb998e8,0xf7eee1,0xd96f9b].map(color=>new THREE.MeshStandardMaterial({color,roughness:.62}));
-  const garden=new THREE.Group();scene.add(garden); // Shared final garden: visible on both Python and Go paths.
-  for(let n=0;n<44;n++){
-    const z=gardenZ+10-n*1.65,x=Math.sin(n*.22)*3.2;
-    const tile=add(new THREE.BoxGeometry(3.8,.12,1.7),pathMat,x,.02,z,garden);
-    tile.rotation.y=Math.sin(n*.22)*.12;
+  const gardenZ=END+24,garden=new THREE.Group();scene.add(garden);
+  const pathMat=new THREE.MeshStandardMaterial({color:0xc7b99e,roughness:.88}),grassMat=new THREE.MeshStandardMaterial({color:0x496b45,roughness:1}),stemMat=new THREE.MeshStandardMaterial({color:0x3f7044,roughness:.9});
+  const flowerMats=[0xe58eaf,0xf4cf75,0xb998e8,0xf7eee1,0xd96f9b].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.58}));
+  const stemGeo=new THREE.CylinderGeometry(.035,.045,.58,5),bloomGeo=new THREE.IcosahedronGeometry(.25,1),dummy=new THREE.Object3D(),flowers=[];
+  for(let n=0;n<42;n++){
+    const z=gardenZ-n*1.55,x=Math.sin(n*.19)*1.7,tile=add(new THREE.BoxGeometry(4.5,.14,1.68),pathMat,x,.02,z,garden);tile.rotation.y=Math.sin(n*.19)*.08;tile.receiveShadow=true;
     for(const side of [-1,1]){
-      const bx=x+side*(3.8+(n%3)*.18),bz=z;
-      const bed=add(new THREE.CylinderGeometry(1.22,1.22,.2,16),grassMat,bx,.02,bz,garden);
-      for(let f=0;f<8;f++){
-        const angle=f*Math.PI/4+n*.71, radius=.42+(f%3)*.13;
-        const fx=bx+Math.cos(angle)*radius,fz=bz+Math.sin(angle)*radius;
-        const stem=add(new THREE.CylinderGeometry(.035,.045,.55,5),new THREE.MeshStandardMaterial({color:0x456b3b}),fx,.32,fz,garden);
-        const bloom=add(new THREE.IcosahedronGeometry(.25+(f%3)*.025,1),flowerMats[(f+n)%flowerMats.length],fx,.7+(f%2)*.08,fz,garden);
-        bloom.scale.set(.95,1.2+(f%3)*.12,.95);
-      }
-      if(n%7===0){
-        const lamp=place("torch_lit",bx+side*.5,.3,bz,1.5,0,garden);
-        const light=new THREE.PointLight(0xffbf77,.9,9);light.position.set(bx+side*.5,2,bz);garden.add(light);
-      }
+      const bx=x+side*4.05,bz=z,bed=add(new THREE.CylinderGeometry(1.2,1.3,.2,16),grassMat,bx,.015,bz,garden);bed.receiveShadow=true;
+      for(let f=0;f<7;f++){const angle=f*Math.PI*2/7+n*.63,radius=.42+(f%3)*.13;flowers.push({x:bx+Math.cos(angle)*radius,y:.72+(f%2)*.06,z:bz+Math.sin(angle)*radius,color:(f+n)%flowerMats.length,scale:.9+(f%3)*.12});}
+      if(n%7===2){place("torch_lit",bx+side*.48,.25,bz,1.45,0,garden);const lamp=new THREE.PointLight(0xffc77f,.75,8);lamp.position.set(bx+side*.48,2,bz);garden.add(lamp);}
     }
-    if(n%11===5){
-      const basin=add(new THREE.CylinderGeometry(1.15,1.3,.45,20),new THREE.MeshStandardMaterial({color:0x9a8b78,roughness:.5}),x,.25,z-2,garden);
-      const water=add(new THREE.CylinderGeometry(.88,.88,.08,20),new THREE.MeshStandardMaterial({color:0x9bafad,metalness:.35,roughness:.2}),x,.5,z-2,garden);
-      const jet=add(new THREE.CylinderGeometry(.06,.1,1.2,8),new THREE.MeshBasicMaterial({color:0xf2dfbd,transparent:true,opacity:.5}),x,1.1,z-2,garden);
-    }
+    if(n%10===5){const fx=x+(n%2?6.5:-6.5),fz=z-1.2;add(new THREE.CylinderGeometry(1.05,1.2,.42,20),new THREE.MeshStandardMaterial({color:0xa99a82,roughness:.55}),fx,.22,fz,garden);add(new THREE.CylinderGeometry(.82,.82,.08,20),new THREE.MeshStandardMaterial({color:0x78b8bd,metalness:.32,roughness:.2}),fx,.47,fz,garden);add(new THREE.CylinderGeometry(.045,.075,.85,8),new THREE.MeshBasicMaterial({color:0xe2f7f1,transparent:true,opacity:.42}),fx,.91,fz,garden);}
   }
-
-  // A separate floating Sky Citadel is the post-treasure bonus realm.
-  const sky=new THREE.Group();scene.add(sky);
-  const skyRock=new THREE.Mesh(new THREE.ConeGeometry(9.5,8,9),new THREE.MeshStandardMaterial({color:0x554d4d,roughness:1}));
-  skyRock.position.set(28,3.2,END-38);skyRock.rotation.x=Math.PI;sky.add(skyRock);
-  const skyTop=new THREE.Mesh(new THREE.CylinderGeometry(9.2,9.5,1.15,12),new THREE.MeshStandardMaterial({color:0x647a55,roughness:1}));
-  skyTop.position.set(28,7.2,END-38);sky.add(skyTop);
-  const skyStone=new THREE.Mesh(new THREE.CylinderGeometry(7.6,7.6,.18,12),new THREE.MeshStandardMaterial({color:0xcbbd9e,roughness:.7}));
-  skyStone.position.set(28,7.86,END-38);sky.add(skyStone);
-  for(let n=0;n<8;n++){
-    const a=n*Math.PI/4,x=28+Math.cos(a)*6.2,z=END-38+Math.sin(a)*6.2;
-    const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.35,.48,3.1,8),new THREE.MeshStandardMaterial({color:0xd0b98a,metalness:.25,roughness:.5}));
-    pillar.position.set(x,9.35,z);sky.add(pillar);
-    const flame=new THREE.PointLight(0xffc477,.7,8);flame.position.set(x,11,z);sky.add(flame);
-  }
-  const skyCore=new THREE.Mesh(new THREE.OctahedronGeometry(1.8,1),new THREE.MeshStandardMaterial({color:0xffd477,emissive:0x9b531b,emissiveIntensity:1.3,metalness:.5,roughness:.2}));
-  skyCore.position.set(28,11.2,END-38);sky.add(skyCore);
-  // Grand walk-in Go palace: animated entrance, marble gallery, side alcoves and rear vault.
-  const frontZ=END+16, backZ=END-48, midZ=(frontZ+backZ)/2;
-  const stone=new THREE.MeshStandardMaterial({color:0xc6c0b2,roughness:.82});
-  const marble=new THREE.MeshStandardMaterial({color:0xe5ddca,roughness:.38});
-  const brass=new THREE.MeshStandardMaterial({color:0xc59a54,metalness:.68,roughness:.28});
-  const wine=new THREE.MeshStandardMaterial({color:0x572b40,roughness:.9});
-  const floor=add(new THREE.BoxGeometry(30,.38,frontZ-backZ),stone,0,-.2,midZ);floor.receiveShadow=true;
-  const inset=add(new THREE.BoxGeometry(24,.045,frontZ-backZ-3),marble,0,.02,midZ);inset.receiveShadow=true;
-  add(new THREE.BoxGeometry(5.8,.06,frontZ-backZ-5),wine,0,.075,midZ);
-  for(const x of [-3.05,3.05]) add(new THREE.BoxGeometry(.08,.025,frontZ-backZ-5),brass,x,.12,midZ);
-  for(let z=frontZ-5;z>backZ+3;z-=4) for(const x of [-11,11]) add(new THREE.BoxGeometry(2,.035,.07),brass,x,.06,z);
-  const wallAt=(name,x,z,rot=0)=>place(name,x,0,z,6.8,rot);
-  // Entrance wall has a real central arch opening; the moving leaves sit inside it.
-  wallAt("wall",-12,frontZ);wallAt("wall",-8,frontZ);wallAt("wall_doorway",0,frontZ);wallAt("wall",8,frontZ);wallAt("wall",12,frontZ);
-  // Continuous side galleries with arched windows, imported torches and royal banners.
-  for(const side of [-1,1]) {
-    for(let z=frontZ-4;z>=backZ+2;z-=4) wallAt("wall_archedwindow_open",side*14,z,Math.PI/2);
-    for(let z=frontZ-10;z>backZ+8;z-=13) {
-      place("torch_lit",side*12.9,2.1,z,1.8,side*Math.PI/2);
-      place("banner_red",side*13.05,2.7,z-2,3,side*Math.PI/2);
-      const flame=add(new THREE.SphereGeometry(.13,10,8),glow(0xffb45e),side*12.6,3.5,z);flames.push(flame);
-      const lamp=new THREE.PointLight(0xffb45e,1.25,14);lamp.position.set(side*11.8,3.3,z);scene.add(lamp);
-    }
-  }
-  // Far wall opens into a second, darker vault room.
-  wallAt("wall",-12,backZ);wallAt("wall",-8,backZ);wallAt("wall_doorway",0,backZ);wallAt("wall",8,backZ);wallAt("wall",12,backZ);
-  // Keep the grand palace arch permanently clear: the final gate already provides the reveal.
-  // No second brown door or invisible blocker should interrupt the view into the royal garden.
-  // Imported furniture and real 3D props make the side galleries feel inhabited.
-  for(const side of [-1,1]) for(let z=frontZ-13;z>backZ+12;z-=16) {
-    place("shelf_large",side*10.8,0,z,3.4,side*Math.PI/2);
-    place("table_long_decorated_A",side*8.2,0,z-3,1.35,side*Math.PI/2);
-    place("candle_triple",side*8.2,.9,z-3,1);
-    place("coin_stack_large",side*9.7,0,z+1.5,.8,0);
-  }
-  // The final treasure dais is deep inside the hall, not blocking the entrance.
-  add(new THREE.BoxGeometry(13,.55,10),stone,0,.25,backZ+12);
-  add(new THREE.BoxGeometry(12.5,.12,9.5),marble,0,.58,backZ+12);
-  for(const x of [-5.9,5.9]) add(new THREE.BoxGeometry(.12,.12,9.5),brass,x,.66,backZ+12);
-  place("table_long_decorated_A",-6.2,.65,backZ+15,1.45,Math.PI/2);
-  place("chest_gold",0,.68,backZ+10,3);
-  place("coin_stack_large",4.4,.68,backZ+13,1.1);
-  place("candle_triple",-4.6,.68,backZ+9,1.15);
-  treasureGlow=new THREE.PointLight(0xffd76a,2.8,28);treasureGlow.position.set(0,4.2,backZ+10);scene.add(treasureGlow);
-  beam(0,backZ+10,0xffd76a,18);
-  // The rear doorway reveals a smaller secret vault with another chest and warm light.
-  add(new THREE.BoxGeometry(17,.22,18),stone,0,-.12,backZ-9);
-  add(new THREE.BoxGeometry(5,.05,12),wine,0,.03,backZ-9);
-  for(const side of [-1,1]) {wallAt("wall_archedwindow_open",side*8.5,backZ-8,Math.PI/2);place("torch_lit",side*7.2,2,backZ-8,1.7,side*Math.PI/2);place("banner_red",side*7.1,2.4,backZ-12,2.8,side*Math.PI/2);}
-  place("chest_gold",0,0,backZ-13,2.5);
-  const vaultLight=new THREE.PointLight(0xffd17a,1.8,16);vaultLight.position.set(0,3,backZ-13);scene.add(vaultLight);
-  // Exterior silhouette uses the warm red-roof Go models, never the blue Python buildings.
-  place("building_castle_red",0,-1,backZ-27,29);
-  for(const side of [-1,1]) place("building_tower_A_red",side*19,-1,backZ-13,18);
-  // Perimeter collision only: the central arch stays open once the doors swing wide.
-  for(const side of [-1,1]) for(let z=frontZ-3;z>=backZ-16;z-=3.8) solids.push([side*14,z,1.35]);
-  for(const x of [-12,-8,8,12]) {solids.push([x,frontZ,1.4]);solids.push([x,backZ,1.4]);}
+  const stems=new THREE.InstancedMesh(stemGeo,stemMat,flowers.length);
+  flowers.forEach((f,i)=>{dummy.position.set(f.x,.32,f.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();stems.setMatrixAt(i,dummy.matrix);});stems.instanceMatrix.needsUpdate=true;stems.castShadow=false;stems.receiveShadow=false;garden.add(stems);
+  flowerMats.forEach((mat,c)=>{const selected=flowers.filter(f=>f.color===c),mesh=new THREE.InstancedMesh(bloomGeo,mat,selected.length);selected.forEach((f,i)=>{dummy.position.set(f.x,f.y,f.z);dummy.rotation.set(.12,(i%7)*.4,.08);dummy.scale.set(.95,f.scale*1.2,.95);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;garden.add(mesh);});
+  // Exterior palace landmark only: the player never enters another room or gate.
+  place("building_castle_red",0,-1,END-61,27);place("building_tower_A_red",-11,-1,END-55,16);place("building_tower_A_red",11,-1,END-55,16);
+  for(const side of [-1,1]){const tree=place("tree_single_A",side*10,0,END-34,6,side*.15,garden);tree.traverse(o=>{if(o.isMesh)o.castShadow=false;});}
+  // One outdoor treasure chest at the end of the flower-lined path.
+  add(new THREE.CylinderGeometry(6.5,7,.62,12),new THREE.MeshStandardMaterial({color:0xd8c7a5,roughness:.55}),0,.25,END-40,garden);
+  add(new THREE.CylinderGeometry(6.1,6.1,.09,12),new THREE.MeshStandardMaterial({color:0xc59a54,metalness:.55,roughness:.32}),0,.62,END-40,garden);
+  place("chest_gold",0,.68,END-40,3);treasureGlow=new THREE.PointLight(0xffd76a,3.6,32);treasureGlow.position.set(0,4.5,END-40);scene.add(treasureGlow);beam(0,END-40,0xffd76a,12);
+  const skyRealm=new THREE.Group();scene.add(skyRealm);
+  const skyRock=new THREE.Mesh(new THREE.ConeGeometry(9.5,8,9),new THREE.MeshStandardMaterial({color:0x554d4d,roughness:1}));skyRock.position.set(28,3.2,END-38);skyRock.rotation.x=Math.PI;skyRealm.add(skyRock);
+  const skyTop=new THREE.Mesh(new THREE.CylinderGeometry(9.2,9.5,1.15,12),new THREE.MeshStandardMaterial({color:0x647a55,roughness:1}));skyTop.position.set(28,7.2,END-38);skyRealm.add(skyTop);
+  const skyStone=new THREE.Mesh(new THREE.CylinderGeometry(7.6,7.6,.18,12),new THREE.MeshStandardMaterial({color:0xcbbd9e,roughness:.7}));skyStone.position.set(28,7.86,END-38);skyRealm.add(skyStone);
+  for(let n=0;n<8;n++){const angle=n*Math.PI/4,x=28+Math.cos(angle)*6.2,z=END-38+Math.sin(angle)*6.2,pillar=new THREE.Mesh(new THREE.CylinderGeometry(.35,.48,3.1,8),new THREE.MeshStandardMaterial({color:0xd0b98a,metalness:.25,roughness:.5}));pillar.position.set(x,9.35,z);skyRealm.add(pillar);const flame=new THREE.PointLight(0xffc477,.7,8);flame.position.set(x,11,z);skyRealm.add(flame);}
+  const skyCore=new THREE.Mesh(new THREE.OctahedronGeometry(1.8,1),new THREE.MeshStandardMaterial({color:0xffd477,emissive:0x9b531b,emissiveIntensity:1.3,metalness:.5,roughness:.2}));skyCore.position.set(28,11.2,END-38);skyRealm.add(skyCore);
 }
-
 
 const LEARNING_PATH = {
  python:[
@@ -528,14 +447,13 @@ function beep(notes, type = "sine") {
 }
 
 function wrongSound(){
- if(!audio||audio.state!=="running")return;
- const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
- osc.type="sine";osc.frequency.setValueAtTime(300,now);osc.frequency.exponentialRampToValueAtTime(165,now+1);
- gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.12,now+.06);
- gain.gain.setValueAtTime(.12,now+.23);gain.gain.setValueAtTime(.0001,now+.31);
- gain.gain.setValueAtTime(.0001,now+.48);gain.gain.linearRampToValueAtTime(.10,now+.56);
- gain.gain.setValueAtTime(.10,now+.78);gain.gain.exponentialRampToValueAtTime(.0001,now+1);
- osc.connect(gain).connect(audio.destination);osc.start(now);osc.stop(now+1);
+  if(!audio||audio.state!=="running")return;
+  const now=audio.currentTime;
+  [0,.29].forEach((offset,index)=>{
+    const mix=audio.createGain(),filter=audio.createBiquadFilter(),level=audio.createGain();filter.type="lowpass";filter.frequency.value=1050;filter.Q.value=1.2;
+    level.gain.setValueAtTime(.0001,now+offset);level.gain.linearRampToValueAtTime(index?.13:.16,now+offset+.025);level.gain.setValueAtTime(index?.13:.16,now+offset+.16);level.gain.exponentialRampToValueAtTime(.0001,now+offset+.24);mix.connect(filter).connect(level).connect(audio.destination);
+    const low=audio.createOscillator(),edge=audio.createOscillator();low.type="sawtooth";low.frequency.setValueAtTime(index?205:285,now+offset);low.frequency.exponentialRampToValueAtTime(index?78:92,now+offset+.22);edge.type="square";edge.frequency.setValueAtTime(index?310:430,now+offset);edge.frequency.exponentialRampToValueAtTime(index?125:145,now+offset+.22);low.connect(mix);edge.connect(mix);low.start(now+offset);edge.start(now+offset);low.stop(now+offset+.25);edge.stop(now+offset+.25);
+  });
 }
 // ---- play ----
 let bannerTimer;
@@ -762,7 +680,7 @@ function openPuzzle() {
   $("puzzle").hidden = false;
 }
 function closePuzzle() { state.open = false; $("puzzle").hidden = true; }
-function advance() { state.gatePanelChapter=-1; state.solved++; if(!state.learning) state.coins += 10; closePuzzle(); openGate(state.solved-1); }
+function advance() { state.gatePanelChapter=-1; state.solved++; if(!state.learning) state.coins += 10;saveLocalProgress();closePuzzle(); openGate(state.solved-1); }
 
 function button(label, action) {
   const b = document.createElement("button");
@@ -788,6 +706,9 @@ function showInteraction(kind){
  $("interactionText").textContent=kind==="first"?"You found the golden key! Press A to accept it.":"The box is open. A second golden key is inside. Press A to collect it.";
  $("interactionPanel").hidden=false;
 }
+const PROGRESS_KEY="odyssey-progress-v1";
+function saveLocalProgress(){try{localStorage.setItem(PROGRESS_KEY,JSON.stringify({language:state.language,mode:state.challenge?"challenge":"learning",level:state.challengeLevel,solved:state.solved,coins:state.coins}));}catch(err){console.warn("Progress could not be saved:",err);}}
+function restoreLocalProgress(language,mode,level){try{const saved=JSON.parse(localStorage.getItem(PROGRESS_KEY)||"null");if(saved&&saved.language===language&&saved.mode===mode&&(mode!=="challenge"||saved.level===level)){state.solved=Math.max(0,Math.min(N,Number(saved.solved)||0));state.coins=Math.max(0,Number(saved.coins)||0);return state.solved;}}catch(err){console.warn("Saved progress could not be read:",err);}return 0;}
 function start() {
   cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
   keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&state.keys.has(i)&&!state.boxKeys.has(i);b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=false;});
@@ -795,9 +716,11 @@ function start() {
    if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;});keyBoxes.forEach(b=>{b.light.visible=false;b.halo.visible=false;b.spark.visible=false;});}
   setWheelWarning(false);
   hazardWheels.forEach(h=>h.warningActive=false);
-  audio = new (window.AudioContext || window.webkitAudioContext)();
+  if(!audio||audio.state==="closed")audio=new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==="suspended")audio.resume().catch(err=>console.warn("Audio could not resume:",err));
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
+  const touch=$("touchControls");if(touch)touch.hidden=false;
 }
 function setRealm(language){
  state.language=language;
@@ -825,7 +748,7 @@ function startLearning(language){
   flyingBats.forEach(b=>{b.group.visible=false;b.active=false;});
 
   setRealm(language);state.challenge=false;state.learning=true; state.solved=0; state.learned.clear();
-  state.keys.clear(); state.boxKeys.clear(); state.codeKeys.clear(); state.submitted.clear(); state.seen.clear(); state.won=false; cam.x=0; cam.z=6;
+  state.keys.clear(); state.boxKeys.clear(); state.codeKeys.clear(); state.submitted.clear(); state.seen.clear(); state.won=false;state.coins=0;restoreLocalProgress(language,"learning",""); cam.x=0; cam.z=6;
   learningScrolls.forEach(s=>{s.found=false;s.group.visible=true;});
   start(); banner(language==="python"?"Welcome to the Emerald Grove":"Welcome to the Pink Palace",`Your ${language.toUpperCase()} journey begins. Find the glowing scrolls.`);
 }
@@ -841,7 +764,7 @@ function startChallenge(language,level){
   flyingBats.forEach((bat,i)=>{bat.active=level==="adventurous";bat.group.visible=level==="adventurous";});
 
   setRealm(language);state.learning=false;state.challenge=true;state.challengeLevel=level;state.health=3;
-  state.solved=0;state.keys.clear();state.boxKeys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;state.wallTrialDone=false;
+  state.solved=0;state.coins=0;state.keys.clear();state.boxKeys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;state.wallTrialDone=false;restoreLocalProgress(language,"challenge",level);
   state.address="challenge-"+language+"-"+level;state.save=false;cam.x=0;cam.z=6;
   $("difficulty").hidden=true;start();
   banner(level==="beginner"?"Beginner challenge":"Adventurous challenge",
@@ -858,9 +781,9 @@ $("close").onclick = closePuzzle;
 $("hintBtn").onclick = () => $("msg").textContent = CHAMBERS[state.solved].hint;
 
 $("skyJourney").onclick=()=>{ $("win").hidden=true;state.won=false;state.open=false;cam.x=28;cam.y=9.35;cam.z=END-38;showTrial("sky",0); };
-$("again").onclick = () => location.reload();
+$("again").onclick = () => {try{localStorage.removeItem(PROGRESS_KEY);}catch(e){}location.reload();};
 $("gateClose").onclick=()=>{$("gatePanel").hidden=true;state.gatePanelChapter=-1;state.open=false;};
-function returnToWorlds(){state.playing=false;state.open=false;$("puzzle").hidden=true;$("gatePanel").hidden=true;$("win").hidden=true;$("hud").hidden=true;$("start").hidden=false;}
+function returnToWorlds(){state.playing=false;state.open=false;$("puzzle").hidden=true;$("gatePanel").hidden=true;$("win").hidden=true;$("hud").hidden=true;$("start").hidden=false;const touch=$("touchControls");if(touch)touch.hidden=true;for(const k in keys)keys[k]=false;}
 $("exitGame").onclick=returnToWorlds; $("exitWin").onclick=returnToWorlds;
 
 addEventListener("keydown", e => {
@@ -879,7 +802,11 @@ addEventListener("keydown", e => {
 addEventListener("keyup", e => keys[e.code] = false);
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 let drag = null;
-const view = $("view");
+const view=$("view"),touchControls=$("touchControls");
+if(touchControls)touchControls.querySelectorAll("[data-key]").forEach(button=>{
+  const code=button.dataset.key,down=e=>{e.preventDefault();keys[code]=true;button.setPointerCapture?.(e.pointerId);},up=e=>{e.preventDefault();keys[code]=false;};
+  button.addEventListener("pointerdown",down);button.addEventListener("pointerup",up);button.addEventListener("pointercancel",up);button.addEventListener("lostpointercapture",up);
+});
 view.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; view.setPointerCapture(e.pointerId); });
 view.addEventListener("pointerup", () => drag = null);
 view.addEventListener("pointermove", e => {
@@ -956,9 +883,7 @@ function frame(t) {
   });
   learningScrolls.forEach((s,i)=>{if(state.learning&&!s.found){s.group.position.y=s.baseY+Math.sin(t/520+i)*.18;s.group.rotation.y=Math.sin(t/1300+i)*.16;s.group.rotation.z=Math.sin(t/700+i)*.045;}});
   flames.forEach((f, i) => f.scale.setScalar(1 + 0.25*Math.sin(t/90 + i*3)));
-  const p = seaGeo.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, Math.sin(p.getX(i)*0.11 + t/900)*0.5 + Math.cos(p.getZ(i)*0.09 + t/1100)*0.5);
-  p.needsUpdate = true;
+  if(seaMaterial.userData.shader)seaMaterial.userData.shader.uniforms.uSeaTime.value=t/1000;
   if(healthHud)healthHud.hidden=!state.playing||state.learning;
   hud();
   renderer.render(scene, camera);
