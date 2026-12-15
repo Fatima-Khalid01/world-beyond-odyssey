@@ -71,7 +71,7 @@
  .adventure-card button{background:linear-gradient(100deg,#e8c77e,#c58a58)!important;color:#24172c!important;border:0!important;font-weight:700!important}
  #learnFirst{background:linear-gradient(100deg,#d7b36d,#a875c9);color:#21152a;border:0;font-weight:700}
  #guest{background:linear-gradient(100deg,#637edc,#9566ce);border:0;font-weight:700}
- #gatePanel{text-align:center;border-color:#f4d17a88;background:radial-gradient(ellipse at 50% 0%,#66502e,#211936 60%,#0b0920)} .gate-slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0} .gate-slots button{min-height:90px;border:1px solid #e8c77e88;background:linear-gradient(145deg,#d8ae5a25,#ffffff0a);font-weight:700} .gate-slots button:disabled{opacity:.55} @media(max-width:560px){.gate-slots{grid-template-columns:1fr}}
+ .offer-flyer{position:fixed;z-index:1000;pointer-events:none;font-size:30px;filter:drop-shadow(0 0 10px #ffd66e);transition:transform .72s cubic-bezier(.2,.85,.25,1),opacity .72s ease;will-change:transform,opacity}\n #gatePanel{text-align:center;border-color:#f4d17a88;background:radial-gradient(ellipse at 50% 0%,#66502e,#211936 60%,#0b0920)} .gate-slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0} .gate-slots button{min-height:90px;border:1px solid #e8c77e88;background:linear-gradient(145deg,#d8ae5a25,#ffffff0a);font-weight:700} .gate-slots button:disabled{opacity:.55} @media(max-width:560px){.gate-slots{grid-template-columns:1fr}}
  #academyWorld{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
  #academyWorld button{flex:1;min-width:150px;margin:0;padding:12px;background:#ffffff0d;border:1px solid #ffffff25}
  #academyWorld button.active{background:linear-gradient(120deg,#8a68c9,#5b4d91);border-color:#f1d18a;box-shadow:0 0 18px #c9a7ff35}
@@ -193,7 +193,7 @@
 </head>
 <body>
 <canvas id="view" role="img" aria-label="The World Beyond 3D adventure. Use keyboard or touch controls to explore."></canvas>
-<div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div><span id="goldLabel">Gold <b id="coins">0</b></span> &nbsp; <span id="key"></span><br><button id="exitGame">Exit to worlds</button> </div>
+<div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div><span id="goldLabel">🪙 Gold <b id="coins">0</b></span> &nbsp; <span id="key"></span><br><button id="exitGame">Exit to worlds</button> </div>
 <div id="banner"></div>
 
 <div id="tip" aria-live="polite"></div>
@@ -264,7 +264,7 @@
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 
 <script src="chambers.js"></script>
-<script type="module" src="game.js?v=20261216-gate-offer-fix"></script>
+<script type="module" src="game.js?v=20261216-gate-offer-working-2"></script>
 <script>
 
 (()=>{
