@@ -572,9 +572,9 @@ python:["SKY CITADEL · ADVANCED PYTHON","A function adds every even number in [
 go:["SKY CITADEL · ADVANCED GO","A loop adds every even number in []int{2,3,4,5}. What is the total?","6","9","14"]
 };
 function showTrial(stage,index,batRef=null){
- const data=stage==="sky"?skyTrials[state.language==="go"?"go":"python"]:stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
+  const data=stage==="wall"?["Royal logic check.","Which keyword begins a conditional?","if","for","def"]:stage==="sky"?skyTrials[state.language==="go"?"go":"python"]:stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
  pendingTrial={stage,index,batRef};state.open=true;
- $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"The treasure guardian's lock":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":stage==="sky"?"Sky Citadel · Final trial":"Bat attack · Emergency code";
+  $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"The treasure guardian's lock":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":stage==="wall"?"The royal hall · Hidden wall seal":"Bat attack · Emergency code";
  $("relicQuestion").textContent=data[0]+" "+data[1];
  const answers=$("relicAnswers");answers.replaceChildren();
  data.slice(2).forEach((label,n)=>{const b=document.createElement("button");b.className="primary";b.textContent=label;b.onclick=()=>answerTrial(n);answers.appendChild(b);});
@@ -585,11 +585,12 @@ function answerTrial(choice){
  if(!pendingTrial)return;
  const {stage,index,batRef}=pendingTrial;
  if(choice!==0){$("relicFeedback").textContent="Not quite. Re-read the clue and try again.";beep([220,196]);return;}
- if(stage==="key"){state.keys.add(index);keyItems[index].key.visible=false;keyItems[index].light.visible=false;banner("The coded key is yours","Follow the curved garden trail to the treasure guardian.");beep([660,880,1320]);}
+  if(stage==="key"){state.keys.add(index);const k=keyItems[index];k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;banner("Golden key accepted!","A new seal has been added to your collection.");beep([784,988,1318,1760]);}
  else if(stage==="box"){state.boxKeys.add(index);const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-.9;b.lid.position.y=1.25;b.light.visible=false;banner("The guardian's chest is open","Take both seals to the gate.");beep([784,988,1174]);}
  else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The gate is opening…";beep([392,494,587,784,988]);setTimeout(()=>{const gate=gates[index];if(gate){gate.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=.04;});gate.position.y=-7;} $("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();},850);return;}
  else if(stage==="bat"&&batRef){batRef.active=false;batRef.group.visible=false;state.batsCleared=(state.batsCleared||0)+1;banner("One bat driven away!","Keep moving — the remaining bats are still guarding the path.");beep([740,520,360]);}
- else if(stage==="wheel"){const wheel=hazardWheels.find(h=>h.chapter===index);if(wheel){wheel.cleared=true;wheel.rig.visible=false;}banner("Iron wheel disabled!","The path is clear. Continue to the key.");beep([740,880,1174]);}
+  else if(stage==="wheel"){const wheel=hazardWheels.find(h=>h.chapter===index);if(wheel){wheel.cleared=true;wheel.rig.visible=false;}banner("Iron wheel disabled!","You are exactly where you were. Keep walking towards the key.");beep([784,988,1318,1760]);}
+  else if(stage==="wall"){state.wallTrialDone=true;palaceDoorTarget=1;banner("The royal seal is broken!","The wall is opening. Walk straight ahead into the treasure hall.");beep([523,659,784,1047,1318]);}
  else if(stage==="sky"){state.won=true;state.coins+=250;$("win").querySelector("h2").textContent="ASCENSION COMPLETE";$("win").querySelectorAll("p")[0].textContent="YOU CONQUERED THE SKY CITADEL";$("win").querySelectorAll("p")[1].textContent="You mastered the final advanced challenge. The World Beyond is yours!";$("winGoldLine").hidden=false;$("score").textContent=state.coins;$("skyJourney").hidden=true;$("win").hidden=false;state.open=true;beep([523,659,784,1047,1319,1568,2093]);}
  pendingTrial=null;$("relicRiddle").hidden=true;state.open=false;
 }
@@ -614,9 +615,10 @@ function collect() {
     state.seen.add(island);
     banner(`Chapter ${island+1}: ${CHAMBERS[island].name}`, state.learning ? "Find the glowing lesson scroll." : "Explore carefully. Press H if you need a clue to the hidden key.");
   }
+   if(state.solved===N&&!state.wallTrialDone&&!state.learning&&cam.z<=END+19&&cam.z>=END-2){showTrial("wall",0);return;}
   if (!state.won && state.solved === N && near(0, END-38, 3)) {
     state.won = true; if(!state.learning) state.coins += 100; beep([523,659,784,1047,1319]);
-    if(state.learning){$("win").querySelector("h2").textContent="Learning path complete";$("win").querySelectorAll("p")[0].textContent="YOU MASTERED THE WORLD BEYOND";$("win").querySelectorAll("p")[1].textContent="You explored the ${state.language.toUpperCase()} learning path and completed its programming challenges.";$("winGoldLine").hidden=true;$("skyJourney").hidden=true;}else{$("win").querySelector("h2").textContent="The World Beyond is yours";$("winGoldLine").hidden=false;$("skyJourney").hidden=false;}
+    if(state.learning){$("win").querySelector("h2").textContent="Learning path complete";$("win").querySelectorAll("p")[0].textContent="YOU MASTERED THE WORLD BEYOND";$("win").querySelectorAll("p")[1].textContent="You explored the ${state.language.toUpperCase()} learning path and completed its programming challenges.";$("winGoldLine").hidden=true;$("skyJourney").hidden=true;}else{$("win").querySelector("h2").textContent="The World Beyond is yours";$("winGoldLine").hidden=false;$("skyJourney").hidden=true;}
     $("score").textContent = state.coins; $("win").hidden = false; state.open = true;
     if (treasureGlow) treasureGlow.intensity = 5.5;
     banner(state.learning ? "Learning path complete" : "The final treasure is yours", state.learning ? `You completed the ${state.language.toUpperCase()} programming path.` : "You completed all eight challenge realms.");
@@ -727,7 +729,7 @@ function start() {
   cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
   keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&!state.boxKeys.has(i);b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=false;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
-  if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
+   if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;});keyBoxes.forEach(b=>{b.light.visible=false;b.halo.visible=false;b.spark.visible=false;});}
   audio = new (window.AudioContext || window.webkitAudioContext)();
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
@@ -774,7 +776,7 @@ function startChallenge(language,level){
   flyingBats.forEach((bat,i)=>{bat.active=level==="adventurous";bat.group.visible=level==="adventurous";});
 
   setRealm(language);state.learning=false;state.challenge=true;state.challengeLevel=level;state.health=3;
-  state.solved=0;state.keys.clear();state.boxKeys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;
+  state.solved=0;state.keys.clear();state.boxKeys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;state.wallTrialDone=false;
   state.address="challenge-"+language+"-"+level;state.save=false;cam.x=0;cam.z=6;
   $("difficulty").hidden=true;start();
   banner(level==="beginner"?"Beginner challenge":"Adventurous challenge",
@@ -847,11 +849,14 @@ function frame(t) {
   palaceDoors.forEach(({hinge,side})=>{hinge.rotation.y=side*palaceDoorProgress*1.48;});
   if(palaceBlocker>=0) solids[palaceBlocker][0]=palaceDoorProgress>.86?1000:0;
   keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&!state.boxKeys.has(i);});
-  keyItems.forEach((k, i) => {
-    k.key.visible = !state.learning && i === state.solved && !state.keys.has(i);
-    k.light.visible = !state.learning && i === state.solved && !state.keys.has(i);
-    k.key.rotation.y = t/500;
-  });
+   keyItems.forEach((k, i) => {
+     const active=!state.learning && i===state.solved && !state.keys.has(i);
+     k.key.visible=active;k.light.visible=active;k.halo.visible=active;k.spark.visible=active;
+     k.key.rotation.y=t/500;k.key.position.y=k.baseY+Math.sin(t/360+i)*.28;
+     k.halo.rotation.z=t/1500;k.halo.material.opacity=.48+.34*(.5+.5*Math.sin(t/260));
+     k.spark.intensity=1.4+1.2*(.5+.5*Math.sin(t/300));
+   });
+   keyBoxes.forEach((b,i)=>{const active=!state.learning&&i===state.solved&&!state.boxKeys.has(i);b.light.visible=active;b.halo.visible=active;b.spark.visible=active;b.halo.rotation.z=-t/1700;b.halo.material.opacity=.42+.3*(.5+.5*Math.sin(t/330));b.spark.intensity=1.2+1.1*(.5+.5*Math.sin(t/380));});
   spin.forEach(m => m.rotation.y = t/600);
   hazardWheels.forEach((h,i)=>{h.rig.position.x=Math.sin(t/680+h.phase)*4.4;h.wheel.rotation.z=t/260*(i%2?-1:1);});
   flyingBats.forEach((b,i)=>{
