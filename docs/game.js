@@ -1,4 +1,4 @@
-// The World Beyond: three.js scene, KayKit models (CC0), progress on a Gno realm.
+// The World Beyond: a Three.js fantasy learning adventure with Go practice challenges.
 import * as THREE from "three";
 import { GLTFLoader } from "./lib/loaders/GLTFLoader.js";
 
@@ -173,14 +173,14 @@ function buildHall() {                     // the great hall behind the last gat
 
 
 const LEARNING_PATH = [
- {world:0,lesson:1,label:"Variables & values",q:"Which Go operator creates a new variable inside a function?",opts:[":=","==","+="],correct:0},
- {world:0,lesson:2,label:"Types & operators",q:"What is the type of 7 / 2 when both values are int?",opts:["3.5","3","2"],correct:1},
- {world:0,lesson:4,label:"Conditions",q:"Which block runs when an if condition is false?",opts:["if block","else block","both blocks"],correct:1},
- {world:0,lesson:5,label:"Loops",q:"What does i++ do in a Go for loop?",opts:["Adds 1 to i","Resets i to zero","Stops the loop"],correct:0},
- {world:0,lesson:7,label:"Slices & collections",q:"Which built-in function returns the number of elements in a slice?",opts:["size","count","len"],correct:2},
- {world:1,lesson:0,label:"Blockchain basics",q:"What does a blockchain act as across a network?",opts:["A shared ledger","A private photo folder","A browser cache"],correct:0},
- {world:1,lesson:2,label:"Wallet safety",q:"Does connecting a wallet automatically approve a transaction?",opts:["Yes, always","No, approval is separate","Only on testnet"],correct:1},
- {world:2,lesson:0,label:"Gno realms",q:"What is a Gno realm designed to keep?",opts:["Only browser history","Persistent on-chain state","A local game screenshot"],correct:1}
+ {world:0,lesson:1,label:"Variables & values",q:"Which Go operator declares a new local variable?",opts:[":=","==","+="],correct:0},
+ {world:0,lesson:2,label:"Types & conversions",q:"What is 7 / 2 when both values are int?",opts:["3.5","3","2"],correct:1},
+ {world:0,lesson:3,label:"Operators",q:"What is the remainder operator in Go?",opts:["/","%","*"],correct:1},
+ {world:0,lesson:4,label:"Conditions",q:"Which branch runs when an if condition is false?",opts:["if block","else block","both"],correct:1},
+ {world:0,lesson:5,label:"Loops",q:"What does i++ do?",opts:["Adds 1 to i","Stops the loop","Resets i"],correct:0},
+ {world:0,lesson:6,label:"Functions",q:"Which keyword sends a result back from a function?",opts:["break","return","package"],correct:1},
+ {world:0,lesson:7,label:"Slices",q:"Which built-in function returns a slice's element count?",opts:["size","count","len"],correct:2},
+ {world:0,lesson:11,label:"Interfaces",q:"How does a Go type satisfy an interface?",opts:["By implementing its methods","By adding an implements keyword","By importing the interface"],correct:0}
 ];
 function buildLearningScrolls(){
  const paper=new THREE.MeshStandardMaterial({color:0xf4dba6,roughness:0.88});
@@ -273,10 +273,10 @@ function collect() {
   }
   if (!state.won && state.solved === N && near(0, END-5.5, 3)) {
     state.won = true; if(!state.learning) state.coins += 100; beep([523,659,784,1047,1319]);
-    if(state.learning){$("win").querySelector("h2").textContent="Learning path complete";$("win").querySelectorAll("p")[0].textContent="YOU MASTERED THE WORLD BEYOND";$("win").querySelectorAll("p")[1].textContent="You studied Go, explored Crypto & Web3, and reached the Gno realm.";$("winGoldLine").hidden=true;}else{$("win").querySelector("h2").textContent="The World Beyond is yours";$("winGoldLine").hidden=false;}
+    if(state.learning){$("win").querySelector("h2").textContent="Learning path complete";$("win").querySelectorAll("p")[0].textContent="YOU MASTERED THE WORLD BEYOND";$("win").querySelectorAll("p")[1].textContent="You explored the Go learning path and completed its programming challenges.";$("winGoldLine").hidden=true;}else{$("win").querySelector("h2").textContent="The World Beyond is yours";$("winGoldLine").hidden=false;}
     $("score").textContent = state.coins; $("win").hidden = false; state.open = true;
     if (treasureGlow) treasureGlow.intensity = 5.5;
-    banner("The final treasure is yours", "You completed all eight realms.");
+    banner(state.learning ? "Learning path complete" : "The final treasure is yours", state.learning ? "You completed the Go programming path." : "You completed all eight adventure realms.");
   }
 }
 
@@ -289,7 +289,7 @@ function hud() {
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
   $("tip").textContent = !state.playing || state.open ? ""
-    : state.won ? "You claimed the treasure. Well done!" : state.learning && state.solved < N && !state.learned.has(state.solved) ? "Find the glowing parchment on this island and study its lesson." : state.solved === N ? "Open the golden chest in the great hall."
+    : state.won ? "You claimed the treasure. Well done!" : state.learning && state.solved < N && !state.learned.has(state.solved) ? "Find the glowing parchment on this island and study its lesson." : state.solved === N ? (state.learning ? "You completed the Go path. Open the final hall." : "Open the golden chest in the great hall.")
     : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Press E for the "+CHAMBERS[state.solved].name+" practice quiz" : "Locked. Find and study this island’s parchment first.") : (hasKey() ? `Press E to open ${CHAMBERS[state.solved].name}` : "Locked. Find the key first: follow the golden light."))
     : hasKey() ? "Walk to the gate." : "Find the key: follow the golden light.";
 }
