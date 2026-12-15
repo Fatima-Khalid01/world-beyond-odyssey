@@ -69,11 +69,19 @@ async function loadModels() {
   const loader = new GLTFLoader();
   const all = [...HEX.map(n => [n, n+".gltf"]), ...DUN.map(n => [n, n+".glb"])];
   let done = 0;
-  await Promise.all(all.map(async ([name, file]) => {
-    const g = (await loader.loadAsync("assets/"+file)).scene;
-    g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-    models[name] = g;
-    $("loading").textContent = `Building the world... ${Math.round(++done/all.length*100)}%`;
+  await Promise.all(all.map(async ([name,file])=>{
+    let model;
+    try{model=(await loader.loadAsync("assets/"+file)).scene;}
+    catch(err){
+      console.warn("Using a lightweight fallback for missing asset:",file,err);
+      model=new THREE.Group();
+      const fallbackMat=new THREE.MeshStandardMaterial({color:name.includes("castle")?0x9a8061:name.includes("tree")?0x426b49:0x8b8175,roughness:.86});
+      const body=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.4,1.4),fallbackMat);body.position.y=.7;model.add(body);
+      if(name.includes("castle")||name.includes("tower")){const roof=new THREE.Mesh(new THREE.ConeGeometry(1.05,1.25,5),new THREE.MeshStandardMaterial({color:0x7b293d,roughness:.7}));roof.position.y=2;model.add(roof);}
+      if(name.includes("tree")){body.geometry=new THREE.CylinderGeometry(.12,.2,1.5,6);body.position.y=.75;const crown=new THREE.Mesh(new THREE.ConeGeometry(.9,2.1,7),fallbackMat);crown.position.y=2.2;model.add(crown);}
+    }
+    model.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
+    models[name]=model;$("loading").textContent=`Building the world... ${Math.round(++done/all.length*100)}%`;
   }));
   // Lightweight CC0 animated bat model; the game remains playable if this optional host is unavailable.
   try {
@@ -415,20 +423,22 @@ function setWheelWarning(active){
   if(active&&!wheelWarning){
     const now=audio.currentTime,master=audio.createGain();
     const low=audio.createOscillator(),grit=audio.createOscillator(),pulse=audio.createOscillator(),pulseGain=audio.createGain();
-    low.type="triangle";low.frequency.value=58;
-    grit.type="sawtooth";grit.frequency.value=91;
-    pulse.type="sine";pulse.frequency.value=2.2;
-    pulseGain.gain.setValueAtTime(.012,now);
-    pulse.connect(pulseGain);pulseGain.connect(master.gain);
-    master.gain.setValueAtTime(.0001,now);master.gain.linearRampToValueAtTime(.045,now+.35);
+    const siren=audio.createOscillator(),sweep=audio.createOscillator(),sweepGain=audio.createGain(),sirenGain=audio.createGain();
+    low.type="triangle";low.frequency.value=46;
+    grit.type="sawtooth";grit.frequency.value=73;
+    pulse.type="sine";pulse.frequency.value=1.55;
+    pulseGain.gain.setValueAtTime(.018,now);pulse.connect(pulseGain);pulseGain.connect(master.gain);
+    siren.type="sine";siren.frequency.value=185;sweep.type="sine";sweep.frequency.value=.72;sweepGain.gain.value=72;
+    sweep.connect(sweepGain).connect(siren.frequency);sirenGain.gain.value=.012;siren.connect(sirenGain).connect(master);
+    master.gain.setValueAtTime(.0001,now);master.gain.linearRampToValueAtTime(.065,now+.4);
     low.connect(master);grit.connect(master);master.connect(audio.destination);
-    low.start();grit.start();pulse.start();
-    wheelWarning={master,low,grit,pulse};
+    low.start();grit.start();pulse.start();siren.start();sweep.start();
+    wheelWarning={master,low,grit,pulse,siren,sweep};
   }else if(!active&&wheelWarning){
     const sound=wheelWarning;wheelWarning=null;
     const now=audio.currentTime;
     sound.master.gain.cancelScheduledValues(now);sound.master.gain.setTargetAtTime(.0001,now,.09);
-    for(const osc of [sound.low,sound.grit,sound.pulse]){try{osc.stop(now+.45);}catch(e){}}
+    for(const osc of [sound.low,sound.grit,sound.pulse,sound.siren,sound.sweep]){try{osc.stop(now+.45);}catch(e){}}
   }
 }
 function updateWheelWarning(){
