@@ -543,24 +543,24 @@ go:[
 ]};
 const wheelTrials={
 python:[
-["A wheel spins 3 times each second for 4 seconds. How many turns?","12","7","34"],
-["A loop runs range(3). How many iterations?","3","2","4"],
-["Which condition checks that x is at least 5?","x >= 5","x == 5","x <= 5"],
-["Which keyword sends a function result back?","return","print","def"],
-["What does len('code') return?","4","3","5"],
-["Which value is false in Python?","False","True","None"],
-["What does [4,8][1] return?","8","4","1"],
-["Which block catches an exception?","except","try","raise"]
+["Rotation maths.","A wheel turns 3 times each second for 4 seconds. Total turns?","12","7","34"],
+["Loop tracing.","A loop runs range(3). How many iterations?","3","2","4"],
+["Boolean logic.","Which condition checks that x is at least 5?","x >= 5","x == 5","x <= 5"],
+["Functions.","Which keyword sends a function result back?","return","print","def"],
+["Strings.","What does len('code') return?","4","3","5"],
+["Boolean values.","Which value represents false in Python?","False","True","None"],
+["List indexing.","What does [4,8][1] return?","8","4","1"],
+["Exception handling.","Which block catches an exception?","except","try","raise"]
 ],
 go:[
-["A wheel spins 3 times each second for 4 seconds. How many turns?","12","7","34"],
-["A loop runs 3 times. How many iterations?","3","2","4"],
-["Which condition checks that x is at least 5?","x >= 5","x == 5","x <= 5"],
-["Which keyword sends a function result back?","return","fmt.Println","func"],
-["What is len('code')?","4","3","5"],
-["What is the zero value of bool?","false","true","nil"],
-["What does []int{4,8}[1] return?","8","4","1"],
-["How do you check a Go error?","err != nil","err == true","err > 0"]
+["Rotation maths.","A wheel turns 3 times each second for 4 seconds. Total turns?","12","7","34"],
+["Loop tracing.","A loop runs 3 times. How many iterations?","3","2","4"],
+["Boolean logic.","Which condition checks that x is at least 5?","x >= 5","x == 5","x <= 5"],
+["Functions.","Which keyword sends a function result back?","return","fmt.Println","func"],
+["Strings.","What is len('code') in Go?","4","3","5"],
+["Boolean values.","What is the zero value of bool?","false","true","nil"],
+["Slice indexing.","What does []int{4,8}[1] return?","8","4","1"],
+["Error handling.","How do you check a Go error?","err != nil","err == true","err > 0"]
 ]};
 const skyTrials={
 python:["SKY CITADEL · ADVANCED PYTHON","A function adds every even number in [2,3,4,5]. What does it return?","6","9","14"],
