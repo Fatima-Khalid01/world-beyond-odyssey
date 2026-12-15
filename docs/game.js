@@ -705,6 +705,8 @@ function setRealm(language){
  if(hemi){hemi.color.set(language==="go"?0xfff0d2:0xb9c4ff);hemi.groundColor.set(language==="go"?0x52634a:0x4a5a3a);}
 }
 function startLearning(language){
+  flyingBats.forEach(b=>{b.group.visible=false;b.active=false;});
+
   setRealm(language);state.challenge=false;state.learning=true; state.solved=0; state.learned.clear();
   state.keys.clear(); state.boxKeys.clear(); state.codeKeys.clear(); state.submitted.clear(); state.seen.clear(); state.won=false; cam.x=0; cam.z=6;
   learningScrolls.forEach(s=>{s.found=false;s.group.visible=true;});
@@ -719,6 +721,8 @@ $("difficultyClose").onclick=()=>$("difficulty").hidden=true;
 $("beginnerChallenge").onclick=()=>startChallenge(pendingChallengeLanguage,"beginner");
 $("advancedChallenge").onclick=()=>startChallenge(pendingChallengeLanguage,"adventurous");
 function startChallenge(language,level){
+  flyingBats.forEach((bat,i)=>{bat.active=level==="adventurous";bat.group.visible=level==="adventurous";});
+
   setRealm(language);state.learning=false;state.challenge=true;state.challengeLevel=level;state.health=3;
   state.solved=0;state.keys.clear();state.boxKeys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;
   state.address="challenge-"+language+"-"+level;state.save=false;cam.x=0;cam.z=6;
@@ -801,7 +805,7 @@ function frame(t) {
   spin.forEach(m => m.rotation.y = t/600);
   hazardWheels.forEach((h,i)=>{h.rig.position.x=Math.sin(t/680+h.phase)*4.4;h.wheel.rotation.z=t/260*(i%2?-1:1);});
   flyingBats.forEach((b,i)=>{
-    const elapsed=t/1000+b.phase, swoop=(Math.sin(elapsed*1.35)>0.72);
+    const elapsed=t/1000+b.phase, swoop=(state.challenge&&state.challengeLevel==="adventurous"&&Math.sin(elapsed*1.35)>0.72);
     const targetX=swoop?cam.x:b.homeX+Math.sin(elapsed*.8)*2.4;
     const targetZ=swoop?cam.z-1.1:b.homeZ+Math.cos(elapsed*.65)*1.7;
     b.group.position.x+=(targetX-b.group.position.x)*Math.min(1,dt*(swoop?2.8:1.15));
@@ -809,7 +813,7 @@ function frame(t) {
     b.group.position.y=4.2+Math.sin(elapsed*3.2)*.55+(swoop?-.8:0);
     b.group.rotation.y=Math.atan2(cam.x-b.group.position.x,cam.z-b.group.position.z);
     b.mixer.update(dt);
-    if(state.playing&&!state.learning&&b.active&&Math.hypot(cam.x-b.group.position.x,cam.z-b.group.position.z)<1.65&&performance.now()>b.lastHit){
+    if(state.playing&&state.challenge&&state.challengeLevel==="adventurous"&&b.active&&Math.hypot(cam.x-b.group.position.x,cam.z-b.group.position.z)<1.65&&performance.now()>b.lastHit){
       b.lastHit=performance.now()+2600;hurt("A swooping castle bat");
       if(state.challenge&&state.challengeLevel==="adventurous"&&!state.open){showTrial("bat",state.solved,b);}
     }
