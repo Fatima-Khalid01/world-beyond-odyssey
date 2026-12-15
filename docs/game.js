@@ -180,7 +180,7 @@ function buildIsland(i) {
   for(const side of [-1,1]){
     const hinge=new THREE.Group();hinge.position.set(side*3.2,0,0);barrier.add(hinge);
     add(new THREE.PlaneGeometry(3.2,5.6),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}),-side*1.6,2.8,0,hinge);
-    for(let x=-side*3.0;x<=-side*.2;x+=side*.8)add(new THREE.BoxGeometry(.07,5.6,.07),glow(c),x,2.8,0,hinge);
+    for(let k=0;k<4;k++){const x=-side*(3-k*.8);add(new THREE.BoxGeometry(.07,5.6,.07),glow(c),x,2.8,0,hinge);}
     add(new THREE.BoxGeometry(3.15,.1,.12),new THREE.MeshStandardMaterial({color:0xb99556,metalness:.65,roughness:.35}),-side*1.6,5.55,.04,hinge);
   }
   gates.push(barrier);
