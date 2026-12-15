@@ -123,7 +123,7 @@ function buildSpikeWheel(z, index) {
   }
   wheel.rotation.y=Math.PI/2;
   rig.position.set(0,1.45,z);
-  hazardWheels.push({rig,wheel,z,phase:index*1.7,lastHit:0,chapter:index,cleared:false});
+  hazardWheels.push({rig,wheel,z,phase:index*1.7,lastHit:0,chapter:index,cleared:false,warningActive:false});
 
 }
 function ensureDamageUI(){
@@ -508,8 +508,8 @@ function setWheelWarning(active){
   }
 }
 function updateWheelWarning(){
-  const danger=state.playing&&!state.open&&hazardWheels.some(h=>
-    !h.cleared&&h.rig.visible!==false&&Math.abs(cam.z-h.z)<10&&Math.abs(cam.x-h.rig.position.x)<7.5);
+  // Once a wheel hits the player, keep its danger ambience running until its code is solved.
+  const danger=state.playing&&hazardWheels.some(h=>h.warningActive&&!h.cleared);
   setWheelWarning(danger);
 }
 function beep(notes, type = "sine") {
@@ -571,7 +571,7 @@ function move(dt) {
   const now=performance.now();
   for(const h of hazardWheels){
     if(!h.cleared&&h.rig.visible!==false&&Math.abs(cam.z-h.z)<1.65&&Math.abs(cam.x-h.rig.position.x)<1.75&&now>h.lastHit){
-      h.lastHit=now+1900;showTrial("wheel",h.chapter);break;
+      h.lastHit=now+1900;h.warningActive=true;updateWheelWarning();showTrial("wheel",h.chapter);break;
     }
   }
   if (state.solved < N && cam.z - gateZ(state.solved) < 2.5) cam.x = Math.max(-3, Math.min(3, cam.x));
@@ -646,7 +646,7 @@ function answerTrial(choice){
   else if(stage==="box"){state.boxKeys.add(index);const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-.9;b.lid.position.y=1.25;b.light.visible=false;b.halo.visible=false;b.spark.visible=false;banner("Treasure chest opened!","The second golden seal is yours.");beep([659,784,988,1318,1568]);}
  else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The gate is opening…";beep([659,784,988,1318,1568]);const lock=gateLocks[index];if(lock)lock.visible=false;const gate=gates[index];if(gate){gate.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=.04;});gate.position.y=-7;} $("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();return;}
  else if(stage==="bat"&&batRef){batRef.active=false;batRef.group.visible=false;state.batsCleared=(state.batsCleared||0)+1;banner("One bat driven away!","Keep moving — the remaining bats are still guarding the path.");beep([740,520,360]);}
-  else if(stage==="wheel"){const wheel=hazardWheels.find(h=>h.chapter===index);if(wheel){wheel.cleared=true;wheel.rig.visible=false;}banner("Iron wheel disabled!","You are exactly where you were. Keep walking towards the key.");beep([784,988,1318,1760]);}
+  else if(stage==="wheel"){const wheel=hazardWheels.find(h=>h.chapter===index);if(wheel){wheel.cleared=true;wheel.warningActive=false;wheel.rig.visible=false;}updateWheelWarning();banner("Iron wheel disabled!","You are exactly where you were. Keep walking towards the key.");beep([784,988,1318,1760]);}
   else if(stage==="wall"){state.wallTrialDone=true;palaceDoorTarget=1;banner("The royal seal is broken!","The wall is opening. Walk straight ahead into the treasure hall.");beep([523,659,784,1047,1318]);}
  else if(stage==="sky"){state.won=true;state.coins+=250;$("win").querySelector("h2").textContent="ASCENSION COMPLETE";$("win").querySelectorAll("p")[0].textContent="YOU CONQUERED THE SKY CITADEL";$("win").querySelectorAll("p")[1].textContent="You mastered the final advanced challenge. The World Beyond is yours!";$("winGoldLine").hidden=false;$("score").textContent=state.coins;$("skyJourney").hidden=true;$("win").hidden=false;state.open=true;beep([523,659,784,1047,1319,1568,2093]);}
  pendingTrial=null;$("relicRiddle").hidden=true;state.open=false;
@@ -789,6 +789,7 @@ function start() {
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
    if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;});keyBoxes.forEach(b=>{b.light.visible=false;b.halo.visible=false;b.spark.visible=false;});}
   setWheelWarning(false);
+  hazardWheels.forEach(h=>h.warningActive=false);
   audio = new (window.AudioContext || window.webkitAudioContext)();
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
