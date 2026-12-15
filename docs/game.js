@@ -72,6 +72,11 @@ async function loadModels() {
     models[name] = g;
     $("loading").textContent = `Building the world... ${Math.round(++done/all.length*100)}%`;
   }));
+  // Lightweight CC0 animated bat model; the game remains playable if this optional host is unavailable.
+  try {
+    const bat=await loader.loadAsync("https://tevy.dev/models/bat/v1/lod1.glb");
+    batTemplate=bat;
+  } catch(err) { console.warn("Optional animated bat asset could not be loaded:",err); }
 }
 // Place a model so that it is `height` units tall and stands on y.
 function place(name, x, y, z, height, rot = 0, parent = scene) {
@@ -97,7 +102,7 @@ function beam(x, z, c, h = 9) {
 }
 const gates = [], keyItems = [], keyBoxes = [], coins = [], spin = [], flames = [], learningScrolls = [];
 const palaceDoors = []; let palaceDoorProgress = 0, palaceDoorTarget = 0, palaceBlocker = -1;
-const hazardWheels = []; let damageOverlay, healthHud;
+const hazardWheels = [], flyingBats = [], batMixers = []; let batTemplate=null, damageOverlay, healthHud;
 const pythonRealmDecor = [], goRealmDecor = [], pythonCommonDecor = [];
 let treasureGlow;
 const GROUND = [0x4f8f6a, 0x5ea35c, 0x8a8f74, 0x3f7d5c, 0x9a8570, 0x6d78a8, 0x8a6f96, 0x7b7fa8];
@@ -150,6 +155,19 @@ function buildIsland(i) {
     t.receiveShadow = true; pathMeshes.push(t);
   }
   if ([1,3,5,7].includes(i)) buildSpikeWheel(z + GAP*0.54, i);     // moving iron wheel trap
+  if (batTemplate && [2,5,7].includes(i)) {
+    const batGroup=new THREE.Group();scene.add(batGroup);
+    const bat=batTemplate.scene.clone(true);batGroup.add(bat);
+    const bounds=new THREE.Box3().setFromObject(bat),height=Math.max(.001,bounds.max.y-bounds.min.y);
+    bat.scale.setScalar(5.2/height);
+    batGroup.position.set(i%2?-5.8:5.8,4.6,z+GAP*.48);
+    batGroup.rotation.y=i%2?Math.PI:0;
+    const mixer=new THREE.AnimationMixer(bat);
+    const fly=batTemplate.animations.find(a=>/fly/i.test(a.name))||batTemplate.animations[0];
+    if(fly)mixer.clipAction(fly).play();
+    flyingBats.push({group:batGroup,mixer,homeX:batGroup.position.x,homeZ:batGroup.position.z,phase:i*1.9,lastHit:0,active:true});
+    batMixers.push(mixer);
+  }
   for (const x of [-4.4, 4.4]) {                                   // gate towers and barrier
     prop(i%2 ? "building_tower_A_red" : "building_tower_A_blue", x*1.12, z, 8, 0, 1.6);
     place("torch_lit", x*0.62, 1.2, z+0.9, 1.3);
@@ -728,6 +746,19 @@ function frame(t) {
   });
   spin.forEach(m => m.rotation.y = t/600);
   hazardWheels.forEach((h,i)=>{h.rig.position.x=Math.sin(t/680+h.phase)*4.4;h.wheel.rotation.z=t/260*(i%2?-1:1);});
+  flyingBats.forEach((b,i)=>{
+    const elapsed=t/1000+b.phase, swoop=(Math.sin(elapsed*1.35)>0.72);
+    const targetX=swoop?cam.x:b.homeX+Math.sin(elapsed*.8)*2.4;
+    const targetZ=swoop?cam.z-1.1:b.homeZ+Math.cos(elapsed*.65)*1.7;
+    b.group.position.x+=(targetX-b.group.position.x)*Math.min(1,dt*(swoop?2.8:1.15));
+    b.group.position.z+=(targetZ-b.group.position.z)*Math.min(1,dt*(swoop?2.8:1.15));
+    b.group.position.y=4.2+Math.sin(elapsed*3.2)*.55+(swoop?-.8:0);
+    b.group.rotation.y=Math.atan2(cam.x-b.group.position.x,cam.z-b.group.position.z);
+    b.mixer.update(dt);
+    if(state.playing&&!state.learning&&Math.hypot(cam.x-b.group.position.x,cam.z-b.group.position.z)<1.65&&performance.now()>b.lastHit){
+      b.lastHit=performance.now()+1900;hurt("A swooping castle bat");
+    }
+  });
   learningScrolls.forEach((s,i)=>{if(state.learning&&!s.found){s.group.position.y=s.baseY+Math.sin(t/520+i)*.18;s.group.rotation.y=Math.sin(t/1300+i)*.16;s.group.rotation.z=Math.sin(t/700+i)*.045;}});
   flames.forEach((f, i) => f.scale.setScalar(1 + 0.25*Math.sin(t/90 + i*3)));
   const p = seaGeo.attributes.position;
@@ -748,4 +779,4 @@ try {
   $("loading").textContent = "Could not load the world. Refresh the page.";
   console.error(err);
 }
-window.game = { state, cam, params, keyItems, keyBoxes, hazardWheels, END, gateZ };   // used by tests
+window.game = { state, cam, params, keyItems, keyBoxes, hazardWheels, flyingBats, END, gateZ };   // used by tests
