@@ -1,23 +1,26 @@
-# The World Beyond: Odyssey
+# The World Beyond: Learning Odyssey
 
-A first-person fantasy adventure for learning **Go, Crypto/Web3 and Gno** through exploration, lessons, quizzes and puzzles.
+A browser-based fantasy learning experience with separate, focused academies for **Python** and **Go**, alongside the original first-person 3D adventure.
 
 > This is a separate evolution of the original World Beyond project. The original repository is not modified.
 
-## Current build
+## Learning experiences
 
-- Original game logic and eight puzzle chambers copied into this repository.
-- Gno realm package and its tests copied into `realm/`.
-- **Odyssey Academy** now has a clearer study layout, topic tabs, lesson progress indicator, and quiz feedback:
-  - Go foundations: variables, types, operators, conditions, loops, functions, slices, maps, structs, pointers, interfaces and errors.
-  - Crypto/Web3: blockchain basics, keys, wallets, transactions, smart contracts, gas, consensus, hashing and security.
-  - Gno: realms, persistent state, caller validation, determinism and testing.
-  - Knowledge-check quizzes with explanations.
-- - The final treasure screen now has a dedicated completion reveal, a warm treasure glow, and a direct route to the Academy.
+- **Python Academy** — a calm, beginner-friendly interface covering first programs, variables, data types, operators, conditions, loops, strings, lists and dictionaries, functions, and debugging.
+- **Go Developer Lab** — a distinct technical interface covering Go basics, variables, types, operators, conditions, loops, functions, slices, maps, structs, pointers, interfaces and error handling.
+- Each academy has lesson explanations, code examples, output-prediction quizzes, guided code-writing tasks, debugging challenges, hints and browser-local progress.
+- The 3D fantasy adventure remains available as a separate experience, with Go logic challenges and collectible parchment lessons.
+
+## Important implementation notes
+
+- This learning edition does not connect to a wallet, faucet, cryptocurrency token, RPC endpoint or blockchain.
+- The code-writing exercises use guided checks for key concepts. They do not execute arbitrary code or replace a real Python/Go compiler.
+- AI tutoring is not connected yet. Current hints are prewritten learning hints; a real AI mentor requires a secured backend service.
+- Progress is stored locally in the learner's browser.
 
 ## Run locally
 
-Serve the `docs/` directory over HTTP (ES modules do not work reliably from a `file://` URL). For example:
+Serve the `docs/` directory over HTTP (ES modules do not work reliably from a `file://` URL):
 
 ```bash
 cd docs
@@ -26,18 +29,10 @@ python -m http.server 8000
 
 Then open `http://localhost:8000`.
 
-## Important status
-
-This is an active migration and upgrade, not a finished hackathon release. The 3D assets and Three.js runtime have been copied into this repository. The browser game is currently playable in practice mode. Adena wallet signing is NOT yet integrated, and the Gno realm address/network configuration has not been verified as a live deployment. On-chain progress and rewards must not be claimed until the realm is tested and deployed and wallet transactions are confirmed.
-
-## Safety
-
-- Never enter a seed phrase or private key into the game.
-- Wallet connection and transaction approval must remain separate.
-- Show transaction details in the wallet and verify confirmed on-chain state before unlocking rewards.
-- Use test wallets and test networks during development.
-
 ## Structure
 
-- `docs/`: browser game and learning content
-- `realm/`: Gno realm source and tests
+- `docs/index.html`: 3D game and learning entry point
+- `docs/python.html`: separate Python Academy
+- `docs/go.html`: separate Go Developer Lab
+- `docs/game.js`, `docs/chambers.js`: 3D adventure and Go challenges
+- `docs/assets/`, `docs/lib/`: game assets and Three.js runtime
