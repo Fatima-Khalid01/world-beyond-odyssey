@@ -180,19 +180,32 @@ function buildIsland(i) {
     side: THREE.DoubleSide, depthWrite: false }), 0, 2.8, z, barrier);
   for (let x = -2.8; x <= 2.8; x += 0.8) add(new THREE.BoxGeometry(0.07, 5.6, 0.07), glow(c), x, 2.8, z, barrier);
   gates.push(barrier);
-  // One royal lock-plate with two keyholes: the keys feel like one joined mechanism.
-  const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.65,z-.22);
-  const plateMat=new THREE.MeshStandardMaterial({color:0x76502b,metalness:.82,roughness:.23,emissive:0x241405});
-  const goldMat=new THREE.MeshStandardMaterial({color:0xe6bd68,metalness:.88,roughness:.2,emissive:0x4a2c08});
-  const plate=new THREE.Mesh(new THREE.BoxGeometry(2.65,1.85,.24),plateMat);lockPair.add(plate);
-  const rim=new THREE.Mesh(new THREE.BoxGeometry(2.82,2.02,.12),goldMat);rim.position.z=-.12;lockPair.add(rim);
-  for(const lx of [-.62,.62]){
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.075,10,28),goldMat);ring.position.set(lx,.25,.17);lockPair.add(ring);
-    const keyStem=new THREE.Mesh(new THREE.BoxGeometry(.12,.34,.08),goldMat);keyStem.position.set(lx,-.08,.17);lockPair.add(keyStem);
-    const hole=new THREE.Mesh(new THREE.CircleGeometry(.105,16),new THREE.MeshBasicMaterial({color:0x160e08}));hole.position.set(lx,.25,.22);lockPair.add(hole);
-    const slit=new THREE.Mesh(new THREE.BoxGeometry(.07,.23,.025),new THREE.MeshBasicMaterial({color:0x160e08}));slit.position.set(lx,-.08,.22);lockPair.add(slit);
+  // A monumental antique padlock: iron body, raised brass frame, shackle and two deep keyholes.
+  const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.75,z-.34);
+  const ironMat=new THREE.MeshStandardMaterial({color:0x252a30,metalness:.9,roughness:.29});
+  const edgeMat=new THREE.MeshStandardMaterial({color:0x987044,metalness:.88,roughness:.24,emissive:0x241506});
+  const brassMat=new THREE.MeshStandardMaterial({color:0xe4bd72,metalness:.9,roughness:.2,emissive:0x382006});
+  const darkMat=new THREE.MeshStandardMaterial({color:0x090b0e,metalness:.35,roughness:.48});
+  const shackle=new THREE.Mesh(new THREE.TorusGeometry(.57,.145,12,36,Math.PI),edgeMat);
+  shackle.position.set(0,1.02,.02);lockPair.add(shackle);
+  const shackleCore=new THREE.Mesh(new THREE.TorusGeometry(.43,.075,10,32,Math.PI),ironMat);
+  shackleCore.position.set(0,1.02,.035);lockPair.add(shackleCore);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(3.35,2.45,.2),edgeMat);back.position.z=-.13;lockPair.add(back);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(3.12,2.25,.34),ironMat);body.position.z=.015;lockPair.add(body);
+  const innerFrame=new THREE.Mesh(new THREE.BoxGeometry(2.91,2.04,.12),brassMat);innerFrame.position.z=.205;lockPair.add(innerFrame);
+  const face=new THREE.Mesh(new THREE.BoxGeometry(2.72,1.86,.1),ironMat);face.position.z=.28;lockPair.add(face);
+  for(const lx of [-.68,.68]){
+    const bezel=new THREE.Mesh(new THREE.TorusGeometry(.31,.085,12,36),brassMat);bezel.position.set(lx,-.02,.37);lockPair.add(bezel);
+    const hole=new THREE.Mesh(new THREE.CircleGeometry(.17,24),darkMat);hole.position.set(lx,.08,.39);lockPair.add(hole);
+    const keyStem=new THREE.Mesh(new THREE.BoxGeometry(.19,.34,.055),darkMat);keyStem.position.set(lx,-.16,.39);lockPair.add(keyStem);
+    const innerGlint=new THREE.Mesh(new THREE.TorusGeometry(.19,.025,8,28),edgeMat);innerGlint.position.set(lx,.08,.405);lockPair.add(innerGlint);
   }
-  const crest=new THREE.Mesh(new THREE.OctahedronGeometry(.22,1),goldMat);crest.position.set(0,.78,.18);lockPair.add(crest);
+  for(const x of [-1.36,1.36])for(const y of [-.88,.88]){
+    const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.07,12),brassMat);bolt.rotation.x=Math.PI/2;bolt.position.set(x,y,.34);lockPair.add(bolt);
+    const slot=new THREE.Mesh(new THREE.BoxGeometry(.11,.025,.018),darkMat);slot.position.set(x,y,.39);lockPair.add(slot);
+  }
+  const crest=new THREE.Mesh(new THREE.OctahedronGeometry(.24,1),brassMat);crest.position.set(0,.68,.39);lockPair.add(crest);
+  const lowerMark=new THREE.Mesh(new THREE.BoxGeometry(.9,.055,.035),edgeMat);lowerMark.position.set(0,-.78,.36);lockPair.add(lowerMark);
   gateLocks.push(lockPair);
   for (const s of [-1, 1]) for (let x = 6.6; x <= 11; x += 2.2)    // tree line closing the sides of the gate
     place("trees_A_medium", s*x, 0, z, 3.4, x*3);
@@ -472,6 +485,33 @@ function buildWorld() {
 
 // ---- sound (made in code) ----
 let audio;
+let wheelWarning = null;
+function setWheelWarning(active){
+  if(!audio||audio.state!=="running")return;
+  if(active&&!wheelWarning){
+    const now=audio.currentTime,master=audio.createGain();
+    const low=audio.createOscillator(),grit=audio.createOscillator(),pulse=audio.createOscillator(),pulseGain=audio.createGain();
+    low.type="triangle";low.frequency.value=58;
+    grit.type="sawtooth";grit.frequency.value=91;
+    pulse.type="sine";pulse.frequency.value=2.2;
+    pulseGain.gain.setValueAtTime(.012,now);
+    pulse.connect(pulseGain);pulseGain.connect(master.gain);
+    master.gain.setValueAtTime(.0001,now);master.gain.linearRampToValueAtTime(.045,now+.35);
+    low.connect(master);grit.connect(master);master.connect(audio.destination);
+    low.start();grit.start();pulse.start();
+    wheelWarning={master,low,grit,pulse};
+  }else if(!active&&wheelWarning){
+    const sound=wheelWarning;wheelWarning=null;
+    const now=audio.currentTime;
+    sound.master.gain.cancelScheduledValues(now);sound.master.gain.setTargetAtTime(.0001,now,.09);
+    for(const osc of [sound.low,sound.grit,sound.pulse]){try{osc.stop(now+.45);}catch(e){}}
+  }
+}
+function updateWheelWarning(){
+  const danger=state.playing&&!state.open&&hazardWheels.some(h=>
+    !h.cleared&&h.rig.visible!==false&&Math.abs(cam.z-h.z)<10&&Math.abs(cam.x-h.rig.position.x)<7.5);
+  setWheelWarning(danger);
+}
 function beep(notes, type = "sine") {
   if (!audio) return;
   notes.forEach((f, i) => {
@@ -748,6 +788,7 @@ function start() {
   keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&state.keys.has(i)&&!state.boxKeys.has(i);b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=false;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
    if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;});keyBoxes.forEach(b=>{b.light.visible=false;b.halo.visible=false;b.spark.visible=false;});}
+  setWheelWarning(false);
   audio = new (window.AudioContext || window.webkitAudioContext)();
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
@@ -848,6 +889,7 @@ let last = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t-last)/1000); last = t;
   move(dt);
+  updateWheelWarning();
   if (state.playing) collect(); else cam.yaw = Math.sin(t/5000)*0.2;
   const w = innerWidth, h = innerHeight, size = renderer.getSize(new THREE.Vector2());
   if (size.x !== w || size.y !== h) {
