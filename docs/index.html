@@ -109,6 +109,47 @@
  button:hover,a.btn:hover{background:#ffffff33}
  #guest,#check,#again{background:linear-gradient(90deg,#ff8f6b,#c85cf0);border:0;font-weight:600}
  small{color:#bdb3e0}
+ 
+/* Immersive learning studio */
+#learningStudio{position:fixed;inset:0;z-index:20;overflow:auto;background:radial-gradient(ellipse at 12% 10%,#234c4a 0,transparent 35%),radial-gradient(ellipse at 90% 0%,#554079 0,transparent 38%),linear-gradient(135deg,#090f20,#11172d 55%,#17112b);padding:28px clamp(14px,4vw,56px);color:#f7f2ff}
+#learningStudio[hidden]{display:none!important}
+.ls-shell{max-width:1320px;margin:auto}.ls-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.ls-brand{display:flex;align-items:center;gap:13px}.ls-gem{width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#b8f0c9,#d6b6ff);display:grid;place-items:center;color:#17243a;font-size:25px;box-shadow:0 0 35px #a7e8ce55}
+.ls-eyebrow{font-size:11px;letter-spacing:.22em;color:#a9d9c4;font-weight:800}.ls-top h2{font:700 22px/1.2 Georgia;margin:4px 0;color:#fff;text-shadow:none}
+.ls-exit{background:#ffffff12;border:1px solid #ffffff25;border-radius:30px;padding:10px 18px}
+.ls-hero{margin:34px 0 24px;display:grid;grid-template-columns:1.2fr .8fr;gap:22px;align-items:stretch}
+.ls-hero-copy{padding:clamp(22px,4vw,42px);border:1px solid #ffffff1d;border-radius:28px;background:linear-gradient(130deg,#ffffff12,#ffffff04);backdrop-filter:blur(15px)}
+.ls-hero h1{font:700 clamp(32px,5vw,58px)/1.02 Georgia;margin:12px 0;background:linear-gradient(90deg,#fff2c8,#c8f5db,#d9c5ff);color:transparent;background-clip:text}
+.ls-hero p{color:#c9cce0;max-width:650px;font-size:16px;line-height:1.7}
+.ls-stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.ls-stat{padding:12px 16px;border:1px solid #ffffff1b;border-radius:14px;background:#ffffff0b;min-width:105px}.ls-stat b{display:block;font:700 22px Georgia;color:#fff}.ls-stat span{font-size:11px;color:#aeb6cc;letter-spacing:.1em}
+.ls-art{min-height:250px;border-radius:28px;overflow:hidden;position:relative;background:linear-gradient(150deg,#254d47,#28325b 55%,#5c426f);border:1px solid #ffffff22;display:grid;place-items:center}
+.ls-art:before,.ls-art:after{content:"";position:absolute;border-radius:50%;filter:blur(2px)}.ls-art:before{width:220px;height:220px;background:#9df1c444;top:-65px;right:-35px}.ls-art:after{width:160px;height:160px;background:#d9b6ff44;bottom:-55px;left:-35px}
+.ls-orbit{width:180px;height:180px;border:1px solid #e6e7ff66;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 60px #9de6d544;animation:lsFloat 7s ease-in-out infinite;position:relative}
+.ls-orbit:before,.ls-orbit:after{content:"";position:absolute;border:1px solid #ffffff35;border-radius:50%;inset:18px;transform:rotateX(65deg) rotate(35deg)}.ls-orbit:after{inset:-15px;transform:rotateX(70deg) rotate(-30deg)}
+.ls-orbit span{font-size:76px;filter:drop-shadow(0 10px 25px #0008)}
+@keyframes lsFloat{50%{transform:translateY(-10px) rotate(5deg)}}
+.ls-main{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start}
+.ls-side,.ls-content{border:1px solid #ffffff1d;border-radius:24px;background:#ffffff09;backdrop-filter:blur(12px)}
+.ls-side{padding:18px;position:sticky;top:15px}.ls-side h3{font:600 17px Georgia;color:#f6e6bc;margin:4px 0 14px}
+.ls-unit{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin:7px 0;padding:12px;border-radius:14px;background:#ffffff07;border:1px solid transparent;color:#e8e7f4}
+.ls-unit.active{background:linear-gradient(100deg,#83cfa522,#bfa2ff20);border-color:#b7e6d466}.ls-unit .num{width:30px;height:30px;border-radius:10px;background:#ffffff12;display:grid;place-items:center;color:#c7e9d6;font-weight:800}
+.ls-unit small{display:block;color:#a8aec3;font-size:11px}.ls-content{padding:clamp(18px,3vw,34px);min-height:540px}
+.ls-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #ffffff1b;padding-bottom:15px;margin-bottom:24px}
+.ls-tab{margin:0!important;border-radius:30px!important;padding:9px 18px!important;background:#ffffff08!important;border:1px solid #ffffff20!important;color:#d6d5e5!important}
+.ls-tab.active{background:linear-gradient(100deg,#a4e7c1,#c9b3f4)!important;color:#172136!important;border:0!important;font-weight:800}
+.ls-label{font-size:11px;letter-spacing:.17em;color:#a9d9c4;font-weight:800}.ls-content h2{font:700 clamp(25px,3vw,36px) Georgia;color:#fff;text-shadow:none;margin:8px 0 14px}
+.ls-desc{color:#c8cadd;line-height:1.8;font-size:16px;max-width:850px}
+.ls-example{margin:22px 0;padding:20px;border-radius:18px;background:linear-gradient(120deg,#070d1b,#111a2b);border:1px solid #a8d9c433;position:relative;overflow:hidden}
+.ls-example:before{content:"CODE LAB";position:absolute;right:17px;top:13px;font-size:10px;letter-spacing:.2em;color:#657e8d}
+.ls-example pre{margin:12px 0 0;background:transparent;border:0;padding:0;color:#d8f4df;font:14px/1.8 ui-monospace,monospace}
+.ls-callout{padding:16px 18px;border-radius:16px;background:#d8c18b12;border:1px solid #e8d59c35;color:#e8dfc8;line-height:1.7}
+.ls-action{background:linear-gradient(100deg,#a9e7c2,#d1baff)!important;color:#182337!important;border:0!important;font-weight:800!important;border-radius:30px!important;padding:12px 22px!important}
+.ls-quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0}.ls-quiz-options button{margin:0;text-align:left;border-radius:14px;background:#ffffff0b;border:1px solid #ffffff25;padding:15px}
+.ls-quiz-options button.correct{border-color:#83e5b2;background:#5bcf8b22}.ls-quiz-options button.wrong{border-color:#ff9c9c;background:#ff797922}
+.ls-feedback{min-height:48px;color:#f4dfa7;line-height:1.6}.ls-progress{height:8px;border-radius:20px;background:#ffffff18;overflow:hidden;margin:12px 0 20px}.ls-progress i{display:block;height:100%;background:linear-gradient(90deg,#8ee5b8,#c6a6ff);width:0;transition:width .4s}
+.ls-bottom{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:26px}
+@media(max-width:850px){.ls-hero{grid-template-columns:1fr}.ls-art{min-height:170px}.ls-main{grid-template-columns:1fr}.ls-side{position:static}.ls-units{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ls-unit{margin:0}}
+@media(max-width:520px){#learningStudio{padding:15px}.ls-quiz-options{grid-template-columns:1fr}.ls-content{min-height:0}.ls-stats{gap:7px}.ls-stat{flex:1;min-width:80px}}
 </style>
 </head>
 <body>
@@ -133,6 +174,15 @@
  <p><small>W A S D / arrows to move · Drag to look · Shift to run · H for a clue · Esc to go back.</small></p>
 </div>
 
+<section id="learningStudio" hidden>
+ <div class="ls-shell">
+  <header class="ls-top"><div class="ls-brand"><div class="ls-gem">✦</div><div><div class="ls-eyebrow">THE WORLD BEYOND · ACADEMY</div><h2 id="lsLanguageName">PYTHON LEARNING ATELIER</h2></div></div><button class="ls-exit" id="lsExit">← Back to worlds</button></header>
+  <section class="ls-hero"><div class="ls-hero-copy"><div class="ls-eyebrow">YOUR NEXT LEVEL STARTS HERE</div><h1>Learn it.<br>Build it. Master it.</h1><p id="lsHeroText">A beautifully guided coding journey. Explore bite-sized lessons, experiment with code, test your thinking and watch your skills grow.</p><div class="ls-stats"><div class="ls-stat"><b id="lsDone">0/8</b><span>LESSONS DONE</span></div><div class="ls-stat"><b id="lsXp">0</b><span>XP EARNED</span></div><div class="ls-stat"><b id="lsStreak">0</b><span>QUIZ STARS</span></div></div></div><div class="ls-art"><div class="ls-orbit"><span id="lsEmblem">🐍</span></div></div></section>
+  <div class="ls-main"><aside class="ls-side"><div class="ls-eyebrow">YOUR CURRICULUM</div><h3>Choose a chapter</h3><div class="ls-progress"><i id="lsProgress"></i></div><div id="lsUnits" class="ls-units"></div></aside>
+   <main class="ls-content"><div class="ls-tabs"><button class="ls-tab active" data-tab="learn">✧ Learn</button><button class="ls-tab" data-tab="practice">⌘ Practice</button><button class="ls-tab" data-tab="quiz">✦ Quick quiz</button></div><div id="lsLessonView"></div><div class="ls-bottom"><button id="lsPrev">← Previous</button><button id="lsNext" class="ls-action">Continue →</button></div></main>
+  </div>
+ </div>
+</section>
 <div id="difficulty" class="panel" hidden><h2>Choose Your Challenge</h2><p>Pick the difficulty for your coding adventure.</p><button id="beginnerChallenge" class="primary">🌷 Beginner</button><button id="advancedChallenge" class="primary">💎 Adventurous</button><br><button id="difficultyClose" class="quiet">Back</button></div>
 
 <div id="win" class="panel" hidden>
@@ -171,5 +221,49 @@
 
 <script src="chambers.js"></script>
 <script type="module" src="game.js"></script>
+<script>
+(()=>{
+const curriculum={
+python:[
+["Meet Python","Your first steps","Python is a programming language. You write instructions, and Python runs them from top to bottom.","print(\"Hello, world!\")","print() displays information on the screen.","What does print() do?",["Displays text or values","Repeats code forever","Creates a variable","Deletes a file"],0],
+["Store a value","Variables","A variable is a named place to keep information. Use = to assign a value. The name goes on the left and the value on the right.","name = \"Ayla\"\nscore = 10\nprint(name)","Variable names should describe the information they store.","What is stored in score?",["A text value","The number 10","A print command","Nothing"],1],
+["Numbers & text","Data types","Integers are whole numbers, floats have decimals, and strings are text inside quotes. You can combine values with operators.","age = 18\nprice = 4.5\ncity = \"Karachi\"","Use quotes for strings; numbers do not need quotes.","Which one is a string?",["42","3.14","\"hello\"","True"],2],
+["Make decisions","if / else","Conditions let your program choose what to do. The indented block runs only when its condition is true.","temperature = 30\nif temperature > 25:\n    print(\"Warm\")\nelse:\n    print(\"Cool\")","Python uses indentation to define a code block.","If temperature is 30, what prints?",["Cool","Warm","30","Nothing"],1],
+["Repeat with loops","for & while","Loops repeat instructions. A for loop is useful when you know what sequence to visit. range(3) produces 0, 1, 2.","for step in range(3):\n    print(step)","The stop value in range() is not included.","How many times does this loop run?",["2","3","4","0"],1],
+["Create reusable tools","Functions","A function groups instructions under a name. Call it whenever you need that task. Parameters let you pass information in.","def greet(name):\n    return \"Hi \" + name\n\nprint(greet(\"Ayla\"))","return sends a result back to the code that called the function.","What does return do?",["Repeats a loop","Sends a result back","Prints automatically","Stops the computer"],1],
+["Collections","Lists & dictionaries","A list stores an ordered collection. A dictionary stores values under named keys. Both help organize related data.","colors = [\"mint\", \"gold\"]\nstudent = {\"name\": \"Ayla\"}\nprint(colors[0])","List indexes start at zero. Dictionary values are accessed by key.","What is colors[0]?",["gold","mint","0","colors"],1],
+["Think like a developer","Debug & combine","Debugging means finding and fixing mistakes. Read the error, inspect values, and test one small change at a time.","total = 0\nfor n in [2, 3, 4]:\n    total += n\nprint(total)","Trace variables line by line instead of guessing the output.","What is the final total?",["7","8","9","10"],2]
+],
+go:[
+["Meet Go","Your first steps","Go is a compiled programming language known for clear syntax and efficient software. A Go program starts running at package main and func main().","package main\n\nimport \"fmt\"\n\nfunc main() {\n    fmt.Println(\"Hello, world!\")\n}","fmt.Println prints a line of output.","Where does a Go program start?",["func start()","func main()","package fmt","import main"],1],
+["Declare variables","Values & types","Use := inside a function to declare a variable and let Go infer its type. Use var when you want an explicit declaration.","package main\n\nfunc main() {\n    name := \"Ayla\"\n    age := 18\n    _, _ = name, age\n}","Go checks types, so a value must match the type expected.","Which operator declares and initializes with inference?",["=" ,":=","==","->"],1],
+["Numbers & strings","Types and expressions","Go has types such as int, float64, string and bool. Expressions combine values using operators.","package main\n\nimport \"fmt\"\n\nfunc main() {\n    a := 7\n    b := 3\n    fmt.Println(a + b)\n}","The + operator adds numbers and joins strings.","What is 7 + 3?",["73","10","4","21"],1],
+["Make decisions","if / else","An if statement runs a block when a condition is true. Go does not require parentheses around the condition.","if score >= 50 {\n    fmt.Println(\"Pass\")\n} else {\n    fmt.Println(\"Try again\")\n}","Braces mark the beginning and end of each block.","When does the Pass branch run?",["score < 50","score >= 50","always","never"],1],
+["Repeat with loops","for loops","Go uses for for repetition. It can work like a counted loop or keep running while a condition is true.","for i := 0; i < 3; i++ {\n    fmt.Println(i)\n}","The loop stops when its condition becomes false.","Which values are printed?",["1, 2, 3","0, 1, 2","0, 1, 2, 3","3 only"],1],
+["Build functions","Parameters & returns","Functions package reusable logic. Their parameter and return types are written explicitly.","func add(a int, b int) int {\n    return a + b\n}","The final int says the function returns an integer.","What does add(4, 6) return?",["46","10","4","6"],1],
+["Work with collections","Slices & maps","A slice is a flexible sequence of values. A map stores values associated with keys.","scores := []int{8, 9, 10}\nages := map[string]int{\n    \"Ayla\": 18,\n}","Use an index to access a slice item and a key to access a map value.","Which structure stores key-value pairs?",["slice","map","int","bool"],1],
+["Go mindset","Errors & clean code","Go makes errors explicit. A common pattern is to receive a result and an error, then check the error before continuing.","value, err := doWork()\nif err != nil {\n    fmt.Println(err)\n    return\n}\nfmt.Println(value)","Check errors instead of silently ignoring them.","What does err != nil check?",["Whether an error exists","Whether value is zero","Whether a loop ends","Whether a function starts"],0]
+]};
+let lang="python",index=0,tab="learn",answered=false;const done={python:new Set(),go:new Set()},xp={python:0,go:0},stars={python:0,go:0};
+const $=id=>document.getElementById(id);
+function render(){const units=curriculum[lang],u=units[index];$("lsLanguageName").textContent=lang==="python"?"PYTHON LEARNING ATELIER":"GO LEARNING ATELIER";$("lsHeroText").textContent=lang==="python"?"Grow from your first print statement to confident problem solving in the Emerald Grove.":"Master Go step by step, from your first main function to clean, reliable programs."; $("lsEmblem").textContent=lang==="python"?"🐍":"⌘";$("lsDone").textContent=done[lang].size+"/"+units.length;$("lsXp").textContent=xp[lang];$("lsStreak").textContent=stars[lang];$("lsProgress").style.width=(done[lang].size/units.length*100)+"%";
+$("lsUnits").innerHTML=units.map((x,i)=>'<button class="ls-unit '+(i===index?'active':'')+'" data-unit="'+i+'"><span class="num">'+(done[lang].has(i)?"✓":String(i+1).padStart(2,"0"))+'</span><span>'+x[0]+'<small>'+x[1]+'</small></span></button>').join("");
+document.querySelectorAll(".ls-unit").forEach(b=>b.onclick=()=>{index=+b.dataset.unit;tab="learn";render();});
+document.querySelectorAll(".ls-tab").forEach(b=>{b.classList.toggle("active",b.dataset.tab===tab);b.onclick=()=>{tab=b.dataset.tab;render();}});
+answered=false;let html='';
+if(tab==="learn")html='<div class="ls-label">CHAPTER '+(index+1)+' · CONCEPT</div><h2>'+u[0]+'</h2><div class="ls-desc">'+u[2]+'</div><div class="ls-example"><div class="ls-eyebrow">TRY READING THIS CODE</div><pre>'+esc(u[3])+'</pre></div><div class="ls-callout"><b>✦ Remember this</b><br>'+u[4]+'</div>';
+if(tab==="practice")html='<div class="ls-label">HANDS-ON · PRACTICE</div><h2>Make it yours</h2><div class="ls-desc">Read the example, then change one part in your mind or editor. Explain what would happen before you run it.</div><div class="ls-example"><div class="ls-eyebrow">PRACTICE PROMPT</div><pre>'+esc(u[3])+'</pre></div><div class="ls-callout"><b>Your mini task</b><br>'+(lang==="python"?"Rewrite the example with your own values. Predict the output and explain why.":"Rewrite the example with your own values. Keep Go's braces and types correct.")+'</div><p class="ls-desc">When you're ready, mark this chapter complete and test yourself in the quick quiz.</p>';
+if(tab==="quiz")html='<div class="ls-label">QUICK QUIZ · +20 XP</div><h2>'+u[5]+'</h2><div class="ls-quiz-options">'+u[6].map((v,i)=>'<button data-answer="'+i+'">'+String.fromCharCode(65+i)+'. '+v+'</button>').join("")+'</div><div class="ls-feedback" id="lsFeedback">Choose your answer. You can try once per visit.</div>';
+$("lsLessonView").innerHTML=html;
+if(tab==="quiz")document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{if(answered)return;answered=true;const ok=+b.dataset.answer===u[7];b.classList.add(ok?"correct":"wrong");$("lsFeedback").textContent=ok?"Brilliant! Correct answer. +20 XP earned.":"Not quite. Revisit the concept, then try this chapter again.";if(ok){done[lang].add(index);xp[lang]+=20;stars[lang]++;$("lsDone").textContent=done[lang].size+"/"+units.length;$("lsXp").textContent=xp[lang];$("lsStreak").textContent=stars[lang];$("lsProgress").style.width=(done[lang].size/units.length*100)+"%";$("lsUnits").querySelector('[data-unit="'+index+'"] .num').textContent="✓";}});
+$("lsPrev").disabled=index===0;$("lsNext").textContent=index===units.length-1?"Finish course ✓":"Continue →";
+}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function open(language){lang=language;index=0;tab="learn";$("start").hidden=true;$("learningStudio").hidden=false;render();}
+$("pythonStart").onclick=()=>open("python");$("goStart").onclick=()=>open("go");$("lsExit").onclick=()=>{$("learningStudio").hidden=true;$("start").hidden=false;};
+$("lsPrev").onclick=()=>{if(index>0){index--;tab="learn";render();}};
+$("lsNext").onclick=()=>{if(index<curriculum[lang].length-1){if(tab==="quiz"&&!done[lang].has(index)){$("lsFeedback").textContent="Answer correctly to complete this chapter.";return;}index++;tab="learn";render();}else{$("lsLessonView").innerHTML='<div class="ls-label">COURSE COMPLETE</div><h2>You made it. Keep going!</h2><p class="ls-desc">You completed this introductory '+lang+' curriculum. Your next step is to explore the 3D Challenge Path and apply what you learned.</p>'; $("lsNext").disabled=true;}};
+})();
+</script>
 </body>
 </html>
