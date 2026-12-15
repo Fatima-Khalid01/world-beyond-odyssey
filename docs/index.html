@@ -257,7 +257,7 @@ if(tab==="practice")html='<div class="ls-label">HANDS-ON · PRACTICE</div><h2>Ma
 if(tab==="quiz")html='<div class="ls-label">QUICK QUIZ · +20 XP</div><h2>'+u[5]+'</h2><div class="ls-quiz-options">'+u[6].map((v,i)=>'<button data-answer="'+i+'">'+String.fromCharCode(65+i)+'. '+v+'</button>').join("")+'</div><div class="ls-feedback" id="lsFeedback">Choose your answer. You can try once per visit.</div>';
 $("lsLessonView").innerHTML=html;
 if(tab==="quiz")document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{if(answered)return;answered=true;const ok=+b.dataset.answer===u[7];b.classList.add(ok?"correct":"wrong");$("lsFeedback").textContent=ok?"Brilliant! Correct answer. +20 XP earned.":"Not quite. Revisit the concept, then try this chapter again.";if(ok){done[lang].add(index);xp[lang]+=20;stars[lang]++;$("lsDone").textContent=done[lang].size+"/"+units.length;$("lsXp").textContent=xp[lang];$("lsStreak").textContent=stars[lang];$("lsProgress").style.width=(done[lang].size/units.length*100)+"%";$("lsUnits").querySelector('[data-unit="'+index+'"] .num').textContent="✓";}});
-$("lsPrev").disabled=index===0;$("lsNext").textContent=index===units.length-1?"Finish course ✓":"Continue →";
+$("lsPrev").disabled=index===0;$("lsNext").disabled=false;$("lsNext").textContent=index===units.length-1?"Finish course ✓":"Continue →";
 }
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function open(language){lang=language;index=0;tab="learn";$("start").hidden=true;$("learningStudio").hidden=false;render();}
