@@ -480,7 +480,8 @@ function frame(t) {
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
   gates.forEach((g, i) => g.position.y = Math.max(-7, i < state.solved ? g.position.y - dt*4 : 0));
   keyItems.forEach((k, i) => {
-    k.key.visible = k.light.visible = !state.learning && i === state.solved && !state.keys.has(i);
+    k.key.visible = !state.learning && i === state.solved && !state.keys.has(i) && near(k.x,k.z,4.5);
+    k.light.visible = !state.learning && i === state.solved && !state.keys.has(i) && state.hintActive;
     k.key.rotation.y = t/500;
   });
   spin.forEach(m => m.rotation.y = t/600);
