@@ -1,4 +1,4 @@
-// One entry per chamber. solve() must match expected() in the realm.
+// Eight Go practice chambers. Answers are checked locally in practice mode.
 const CHAMBERS = [
  {name:"Memory Shore", color:[0.2,0.8,1.0],
   lesson:"A variable is a named box that holds a value.\n:= creates a new box, = changes what is inside.\nExample: n := 2, then n = n + 3 makes n equal 5.\nLike normal math, * happens before +.",
