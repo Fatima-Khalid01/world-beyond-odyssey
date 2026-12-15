@@ -28,8 +28,8 @@ const CHAMBERS = [
   lesson:"A struct groups values. A method is a function on that struct.\n(x Box) receives a copy, so changes are lost.\n(x *Box) receives the original, so changes stay.",
   code:(a,b)=>`type Box struct{ n int }\nfunc (x Box) Try()  { x.n += 100 }\nfunc (x *Box) Add() { x.n += ${b} }\n\nbox := Box{n: ${a}}\nbox.Try()\nbox.Add()\nprintln(box.n)`,
   hint:"Try() only touches a copy.", solve:(a,b)=>a+b},
- {name:"Interface Tower", color:[0.9,0.95,1.0],
-  lesson:"Go programs organize reusable code into packages.\nAn interface describes behaviour through required methods.\nA type satisfies an interface by implementing those methods.",
-  code:(a,b)=>`var total = ${a}\n\nfunc Add(cur realm) {\n    total += ${b}\n}\n\n// Add is called in 3 separate transactions.\n// What is total now?`,
-  hint:"A normal Go program would forget. A realm does not.", solve:(a,b)=>a+3*b},
+ {name:"Error Handling Tower", color:[0.9,0.95,1.0],
+  lesson:"Go functions can return an error alongside a result.\\nCheck err != nil before using the result.\\nA nil error means the operation succeeded.",
+  code:(a,b)=>`value, err := strconv.Atoi("42")\\nif err != nil {\\n    println(0)\\n} else {\\n    println(value + ${a} + ${b})\\n}`,
+  hint:"The conversion succeeds, so add 42, a and b.", solve:(a,b)=>42+a+b},
 ];
