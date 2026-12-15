@@ -239,7 +239,7 @@ function buildIsland(i) {
   keyBoxes.push({x:bx,z:bz,group:box,lid,light:boxGlow,halo:boxHalo,spark:boxSpark,opened:false});
 
   for (let k = 0; k < 5; k++) {                                    // coins
-    const x = Math.sin(k*1.7+i)*3.2, cz = z + 4 + k*4.2;
+    const x = Math.sin(k*1.7+i)*0.9, cz = z + 4 + k*4.2;
     const m = new THREE.Group(); m.position.set(x, 0.9, cz); scene.add(m);
     const face = place("coin", 0, 0, 0, 0.1, 0, m); face.rotation.x = Math.PI/2; face.position.set(0, 0, 0); spin.push(m); coins.push({ x, z: cz, m });
   }
@@ -441,7 +441,7 @@ function openGate(i) { beep([392,523,659,784,988]);if(gateLocks[i])gateLocks[i].
 const GATE_COIN_COST=5;
 function showGatePanel(){
  if(state.learning||state.solved>=N||!state.keys.has(state.solved)||!state.boxKeys.has(state.solved)||state.gatePanelChapter===state.solved)return;
- state.open=true;state.gatePanelChapter=state.solved;
+ state.open=false;state.gatePanelChapter=state.solved;
  $("slotOne").textContent="🔑 FIRST KEY · READY";$("slotTwo").textContent="🔑 CHEST KEY · READY";
  $("slotOne").disabled=true;$("slotTwo").disabled=true;
  $("gateCoinCost").textContent=GATE_COIN_COST;
@@ -461,7 +461,7 @@ function submitGateOffer(){
  $("gateFeedback").textContent="Offer accepted! Both keys and 5 gold coins have been placed into the royal lock. The riddle is awakening…";
  const lock=gateLocks[state.solved];
  if(lock){lock.children.forEach(o=>{if(o.material&&o.material.emissive)o.material.emissive.setHex(0x9b6418);});}
- $("gateSubmit").disabled=true;beep([523,659,784,988]);
+ $("gateSubmit").disabled=true;$("slotOne").textContent="✨ FIRST KEY · OFFERED";$("slotTwo").textContent="✨ CHEST KEY · OFFERED";$("gateCoinHave").textContent="−"+GATE_COIN_COST+" · OFFERED";$("key").textContent="✨ Keys offered";$("coins").textContent="✨";beep([523,659,784,988]);
  const chapter=state.solved;
  setTimeout(()=>{if(state.gatePanelChapter!==chapter||state.solved!==chapter)return;$("gatePanel").hidden=true;showTrial("gate",chapter);},850);
 }
@@ -580,7 +580,7 @@ function collect() {
      if(!nearGate()&&state.gatePanelChapter===i&&$("gatePanel").hidden)state.gatePanelChapter=-1;
   }
   if (!state.learning) coins.forEach(c => {
-    if (c.m.visible && near(c.x, c.z, 1.1)) { c.m.visible = false; state.coins++; beep([988,1318], "triangle"); if(!$("gatePanel").hidden){$("gateCoinHave").textContent=state.coins;$("gateSubmit").disabled=state.coins<GATE_COIN_COST;} }
+    if (c.m.visible && near(c.x, c.z, 2.5)) { c.m.visible = false; state.coins++; beep([988,1318], "triangle"); if(!$("gatePanel").hidden){$("gateCoinHave").textContent=state.coins;$("gateSubmit").disabled=state.coins<GATE_COIN_COST;$("gateFeedback").textContent=state.coins>=GATE_COIN_COST?"Your offering is ready — submit both keys and 5 gold coins.":"Collect "+(GATE_COIN_COST-state.coins)+" more gold coin(s) while walking."; } }
   });
   const island = Math.floor(-(cam.z-0)/GAP);
   if (island >= 0 && island < N && !state.seen.has(island)) {
