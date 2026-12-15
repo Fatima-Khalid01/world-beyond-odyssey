@@ -88,9 +88,22 @@ function island(x, y, z, r, depth, top) {
   const t = add(new THREE.CylinderGeometry(r, r*0.96, 0.8, 14), matte(top), x, y-0.4, z); t.receiveShadow = true;
   add(new THREE.ConeGeometry(r*0.96, depth, 11), matte(0x55406a), x, y-0.8-depth/2, z).rotation.x = Math.PI;
 }
-function beam(x, z, c, h = 9) {           // soft pillar of light marking a key or chest
-  return add(new THREE.CylinderGeometry(0.35, 0.55, h, 12, 1, true), new THREE.MeshBasicMaterial(
-    { color: c, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide }), x, h/2, z);
+function beam(x, z, c, h = 9) {
+  return add(new THREE.CylinderGeometry(0.22, 0.38, h, 12, 1, true), new THREE.MeshBasicMaterial(
+    { color: c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), x, h/2, z);
+}
+function bridge(z, length, pink = false) {
+  const deckMat=matte(pink?0xe8a8ce:0xd8c5a7), railMat=matte(pink?0xf6c7e3:0xc9b58e);
+  const deck=add(new THREE.BoxGeometry(5.2,.28,length),deckMat,0,.12,z);
+  deck.receiveShadow=true;
+  for(const side of [-1,1]){
+    add(new THREE.BoxGeometry(.22,.62,length),railMat,side*2.55,.43,z);
+    for(let p=-length/2;p<=length/2;p+=2.8){
+      add(new THREE.BoxGeometry(.28,1,.28),railMat,side*2.55,.5,z+p);
+    }
+  }
+  for(let p=-length/2;p<=length/2;p+=3.2)
+    add(new THREE.BoxGeometry(5.15,.08,.18),matte(pink?0xffd9ed:0xf1dfbd),0,.29,z+p);
 }
 
 const gates = [], keyItems = [], coins = [], spin = [], flames = [], learningScrolls = [];
@@ -119,9 +132,9 @@ function buildIsland(i) {
     place("trees_A_medium", s*x, 0, z, 3.4, x*3);
 
   const side = i%2 ? 1 : -1;                                       // the hidden key
-  const kx = side*8.2, kz = z + 8 + rnd(i+3)*8;
+  const kx = side*6.4, kz = z + 13;
   const key = place("key", kx, 1.2, kz, 1.3); key.rotation.z = 0.3;
-  const light = beam(kx, kz, 0xffd76a);
+  const light = beam(kx, kz, 0xffb5d8, 7);
   keyItems.push({ x: kx, z: kz, key, light });
   for (let k = 0; k < 5; k++) {                                    // coins
     const x = Math.sin(k*1.7+i)*3.2, cz = z + 4 + k*4.2;
@@ -150,13 +163,15 @@ function buildIsland(i) {
     const side=k%2?1:-1, px=side*(5.8+(k%3)*1.1), pz=z+4+k*3.1;
     place(k%2?"tree_single_A":"tree_single_B",px,0,pz,4.5+(k%3),k*.7,grove);
     const orb=add(new THREE.IcosahedronGeometry(.32,1),glow(0x8dffc4),px,2.4,pz,grove); spin.push(orb);
-    place(k%3===0?"building_tower_A_blue":"building_castle_blue",side*7.6,0,z+7+k*4.2,k%3===0?7.5:5.2,side*.08,palace);
-    place("pillar_decorated",-side*5.8,0,z+6+k*3.4,3.4,0,palace);
-    const hedge=add(new THREE.BoxGeometry(1.8,1.15,.7),matte(0x315f49),-side*7.4,.55,z+5+k*3.3, palace);
+    const castle=place(k%3===0?"building_tower_A_blue":"building_castle_blue",side*7.6,0,z+7+k*4.2,k%3===0?7.5:5.2,side*.08,palace);
+    castle.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();if(o.material.color)o.material.color.set(0xf2a2d0);}});
+    const pillar=place("pillar_decorated",-side*5.8,0,z+6+k*3.4,3.4,0,palace);
+    pillar.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();if(o.material.color)o.material.color.set(0xffd4e9);}});
+    const hedge=add(new THREE.BoxGeometry(1.8,1.15,.7),matte(0xb86e9a),-side*7.4,.55,z+5+k*3.3, palace);
     hedge.rotation.y=side*.12;
   }
-  const fountain=add(new THREE.CylinderGeometry(1.2,1.5,.5,16),matte(0x6e9fba),0,.25,z+18,palace);
-  add(new THREE.CylinderGeometry(.28,.28,2.2,12),glow(0x7ddfff),0,1.45,z+18,palace);
+  const fountain=add(new THREE.CylinderGeometry(1.2,1.5,.5,16),matte(0xf0a8cf),0,.25,z+18,palace);
+  add(new THREE.CylinderGeometry(.28,.28,2.2,12),glow(0xffd2e8),0,1.45,z+18,palace);
 }
 
 function buildHall() {                     // the great hall behind the last gate
@@ -232,6 +247,9 @@ function buildWorld() {
   buildLearningScrolls();
   for (const s of [-1,1]) { prop("tree_single_A", s*6, 3, 4, s, 0.6); prop("tree_single_B", s*6.5, 9, 3.4, s, 0.6); }
   for (let i = 0; i < N; i++) buildIsland(i);
+  // Wide fantasy bridges visibly connect the starting island and every realm.
+  bridge(-3.5,16,false);
+  for(let i=0;i<N-1;i++) bridge(gateZ(i),13,false);
   buildHall();
   for (let k = 0; k < 20; k++) {                                   // far islands, mountains and clouds
     const x = (k%2?1:-1)*(34+rnd(k)*50), z = 10 - k*14, y = -4 + rnd(k+9)*10;
@@ -339,8 +357,8 @@ function hud() {
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
   $("tip").textContent = !state.playing || state.open ? ""
     : state.won ? "You claimed the treasure. Well done!" : state.learning && state.solved < N && !state.learned.has(state.solved) ? "Find the glowing parchment on this island and study its lesson." : state.solved === N ? (state.learning ? "You completed the Go path. Open the final hall." : "Open the golden chest in the great hall.")
-    : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Press E for the "+CHAMBERS[state.solved].name+" practice quiz" : "Find this island’s glowing lesson scroll.") : (hasKey(state.solved) && state.codeKeys.has(state.solved) ? "Press E to submit both keys at the gate." : hasKey(state.solved) ? "Hidden key found. Find the code shrine and solve its challenge." : "Search the realm for its hidden key. Follow the clue."))
-    : hasKey() ? "Walk to the gate." : "Find the key: follow the golden light.";
+    : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Press E for the "+CHAMBERS[state.solved].name+" practice quiz" : "Find this island’s glowing lesson scroll.") : (hasKey(state.solved) && state.codeKeys.has(state.solved) ? "Press E to submit both keys at the gate." : hasKey(state.solved) ? "Hidden key found. Find the code shrine and solve its challenge." : "Find the glowing key marker on this island."))
+    : hasKey() ? "Walk to the gate." : "Find the pink-gold key marker on this island.";
 }
 
 
@@ -442,7 +460,7 @@ addEventListener("keydown", e => {
   if (state.open) { if (e.code === "Enter" && !$("puzzle").hidden) check(); return; }
   keys[e.code] = true;
   if (!state.playing) return;
-  if (e.code === "KeyH" && !state.learning) { state.hintActive=true; banner("A clue appears", "Follow the brief golden shimmer to a hidden corner of this realm."); setTimeout(()=>state.hintActive=false,5000); }
+  if (e.code === "KeyH" && !state.learning) { state.hintActive=true; banner("A clue appears", "Look for the pink-gold key marker on this island."); setTimeout(()=>state.hintActive=false,5000); }
   if (e.code === "KeyE" && nearGate()) {
     e.preventDefault();
     if(state.learning){if(state.learned.has(state.solved))openPuzzle();}
@@ -482,8 +500,8 @@ function frame(t) {
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
   gates.forEach((g, i) => g.position.y = Math.max(-7, i < state.solved ? g.position.y - dt*4 : 0));
   keyItems.forEach((k, i) => {
-    k.key.visible = !state.learning && i === state.solved && !state.keys.has(i) && near(k.x,k.z,4.5);
-    k.light.visible = !state.learning && i === state.solved && !state.keys.has(i) && state.hintActive;
+    k.key.visible = !state.learning && i === state.solved && !state.keys.has(i);
+    k.light.visible = !state.learning && i === state.solved && !state.keys.has(i);
     k.key.rotation.y = t/500;
   });
   spin.forEach(m => m.rotation.y = t/600);
