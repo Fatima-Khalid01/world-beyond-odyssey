@@ -465,7 +465,7 @@ function beginGateUnlock(chapter){
   const mesh=makeRoyalKey();mesh.position.copy(start);mesh.rotation.z=side*.48;scene.add(mesh);keys.push({mesh,start,target,side});
  }
  gateUnlockAnimations.push({chapter,lock,keys,started:performance.now(),duration:1450});
- state.open=true;$("gatePanel").hidden=true;banner('The royal keys awaken','Two golden keys are drawn towards the ancient lock…");beep([523,659,784,988]);
+ state.open=true;$("gatePanel").hidden=true;banner('The royal keys awaken','Two golden keys are drawn towards the ancient lock…');beep([523,659,784,988]);
 }
 function submitGateOffer(){
  if($("gatePanel").hidden||$("gateSubmit").disabled)return;const chapter=state.solved;
@@ -586,7 +586,7 @@ function collect() {
      if(!nearGate()&&state.gatePanelChapter===i&&$("gatePanel").hidden)state.gatePanelChapter=-1;
   }
   if (!state.learning) coins.forEach(c => {
-    if (c.m.visible && near(c.x, c.z, 3.6)) { c.m.visible = false; state.coins++; $("coins").textContent=state.coins; beep([988,1318], "triangle"); if(!$("gatePanel").hidden){$("gateCoinHave").textContent=state.coins;$("gateSubmit").textContent=state.coins>=GATE_COIN_COST?"Submit keys & coins":"Submit (need "+(GATE_COIN_COST-state.coins)+" more)";$("gateFeedback").textContent=state.coins>=GATE_COIN_COST?"Your offering is ready — submit both keys and 5 gold coins.":"Collect "+(GATE_COIN_COST-state.coins)+" more gold coin(s) while walking."; } }
+    if (c.m.visible && near(c.x, c.z, 3.6)) { c.m.visible = false; state.coins++; $("coins").textContent=state.coins; beep([988,1318], "triangle"); }
   });
   const island = Math.floor(-(cam.z-0)/GAP);
   if (island >= 0 && island < N && !state.seen.has(island)) {
