@@ -464,7 +464,7 @@ function startLearning(language){
   setRealm(language);state.challenge=false;state.learning=true; state.solved=0; state.learned.clear();
   state.keys.clear(); state.codeKeys.clear(); state.submitted.clear(); state.seen.clear(); state.won=false; cam.x=0; cam.z=6;
   learningScrolls.forEach(s=>{s.found=false;s.group.visible=true;});
-  start(); banner(language==="python"?"Welcome to the Emerald Grove":"Welcome to the Crystal Citadel",`Your ${language.toUpperCase()} journey begins. Find the glowing scrolls.`);
+  start(); banner(language==="python"?"Welcome to the Emerald Grove":"Welcome to the Pink Palace",`Your ${language.toUpperCase()} journey begins. Find the glowing scrolls.`);
 }
 $("pythonStart").onclick=()=>startLearning("python");
 $("goStart").onclick=()=>startLearning("go");
