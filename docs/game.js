@@ -199,7 +199,7 @@ function buildLearningScrolls(){
  const paper=new THREE.MeshStandardMaterial({color:0xf4dba6,roughness:0.88});
  const gold=new THREE.MeshStandardMaterial({color:0xc99b55,metalness:0.5,roughness:0.35});
  const halo=new THREE.MeshBasicMaterial({color:0xffd77a,transparent:true,opacity:0.48});
- LEARNING_PATH.forEach((s,i)=>{
+ LEARNING_PATH.go.slice(0, N).forEach((s,i)=>{
   const group=new THREE.Group();
   group.add(new THREE.Mesh(new THREE.BoxGeometry(.92,1.18,.07),paper));
   for(const y of [-.58,.58]){const roll=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,1.08,12),gold);roll.rotation.z=Math.PI/2;roll.position.y=y;group.add(roll);}
@@ -269,7 +269,7 @@ const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 4.2;
 const hasKey = () => state.keys.has(state.solved);
 
 function collect() {
-  learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner('Paper accepted · '+s.label,'Your lesson is ready. Study it before the gate challenge.');openPuzzle();}});
+  learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner('Paper accepted · '+LEARNING_PATH[state.language || 'go'][s.index].label,'Your lesson is ready. Study it before the gate challenge.');openPuzzle();}});
   if (!state.learning) keyItems.forEach((k, i) => {
     if (i === state.solved && !state.keys.has(i) && near(k.x, k.z, 1.8)) {
       state.keys.add(i); beep([660,880,1320]);
@@ -381,7 +381,13 @@ function start() {
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
 }
-function startLearning(language){ state.language=language; state.learning=true; state.solved=0; state.learned.clear(); learningScrolls.forEach(s=>{s.found=false;s.group.visible=true;}); start(); banner(language==="python"?"Welcome to the Emerald Grove":"Welcome to the Crystal Citadel",`Your ${language.toUpperCase()} journey begins. Find the glowing scrolls.`); }\n$("pythonStart").onclick=()=>startLearning("python");
+function startLearning(language){
+  state.language=language; state.learning=true; state.solved=0; state.learned.clear();
+  state.keys.clear(); state.seen.clear(); state.won=false; cam.x=0; cam.z=6;
+  learningScrolls.forEach(s=>{s.found=false;s.group.visible=true;});
+  start(); banner(language==="python"?"Welcome to the Emerald Grove":"Welcome to the Crystal Citadel",`Your ${language.toUpperCase()} journey begins. Find the glowing scrolls.`);
+}
+$("pythonStart").onclick=()=>startLearning("python");
 $("goStart").onclick=()=>startLearning("go");
 $("guest").onclick = () => {
   state.learning=false;
