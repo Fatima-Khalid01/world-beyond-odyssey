@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The World Beyond</title>
+<title>The World Beyond · Learning Odyssey</title>
 <style>
  *{box-sizing:border-box} body{margin:0;background:#120f2e;color:#f4f0ff;font:15px/1.55 "Segoe UI",system-ui,sans-serif;overflow:hidden}
  canvas{display:block;width:100vw;height:100vh;touch-action:none}
@@ -48,7 +48,7 @@
  .choice-card:hover{transform:translateY(-5px);border-color:#f3d18a;box-shadow:0 12px 36px #0007}
  .choice-art{font-size:38px;margin-bottom:10px;filter:drop-shadow(0 0 12px #ffda8b)}
  .choice-card h3{margin:0;color:#ffe2b8;font:600 21px Georgia,serif}.choice-card p{color:#d5cce9;min-height:48px}
- .choice-card button{width:100%;margin:8px 0 0}
+ .choice-card button,.choice-card a.btn{width:100%;margin:8px 0 0;text-align:center}
  #learnFirst{background:linear-gradient(100deg,#d7b36d,#a875c9);color:#21152a;border:0;font-weight:700}
  #guest{background:linear-gradient(100deg,#637edc,#9566ce);border:0;font-weight:700}
  #academy{width:min(900px,96vw);max-height:94vh;padding:24px;background:radial-gradient(ellipse at 50% 0%,#49376f,#1b153d 50%,#09091d);border:1px solid #d7b36d88;box-shadow:0 24px 80px #000b}
@@ -118,15 +118,16 @@
 
 <div id="start" class="panel">
  <div class="start-mark" aria-hidden="true">✦ 📜 ✦</div><h2>The World Beyond</h2>
- <p>A world where every lesson unlocks a new discovery.<br>Choose how you want to begin.</p>
+ <p>A fantasy universe for learning programming through interactive lessons and challenges.<br>Choose your learning path.</p>
  <p id="loading">Building the world...</p>
  <div class="start-choices">
-  <section class="choice-card"><div class="choice-art">📜 ✨</div><h3>Odyssey Learning</h3><p>Explore Go, Gno and Web3. Learn a concept, turn the page, then prove what you know.</p><button id="learnFirst" disabled>Enter the Learning Realm</button></section>
-  <section class="choice-card"><div class="choice-art">🗝️ 🏰</div><h3>Adventure Mode</h3><p>Explore floating islands, discover hidden keys, collect treasure and unlock gates with what you learn.</p><button id="guest" disabled>Start the Adventure</button></section>
+  <section class="choice-card"><div class="choice-art">🌿 🐍</div><h3>Python Academy</h3><p>A calm, beginner-friendly coding path with lessons, output prediction, code writing and debugging.</p><a class="btn" href="./python.html">Enter Python Academy</a></section>
+  <section class="choice-card"><div class="choice-art">🔷 ⚙️</div><h3>Go Developer Lab</h3><p>A focused technical course for Go: types, loops, functions, slices, maps, pointers and interfaces.</p><a class="btn" href="./go.html">Enter Go Lab</a></section>
+  <section class="choice-card"><div class="choice-art">🗝️ 🏰</div><h3>3D Adventure</h3><p>Explore the floating islands, solve Go logic puzzles, find keys and open the fantasy gates.</p><button id="guest" disabled>Start the Adventure</button></section>
  </div>
- <p><small>Learning and adventure are connected. Practice mode does not require a wallet.</small></p>
+ <p><small>Choose a language academy for a focused course, or explore the 3D adventure. No wallet, tokens or blockchain required.</small></p>
  <input id="addr" hidden placeholder="g1..." autocomplete="off"><p id="startMsg" hidden></p><button id="enter" hidden disabled>Enter and save my progress</button>
- <p><small>Move: W A S D / arrows · Drag to look · Shift to run · E at a gate · B for discovered notes.</small></p>
+ <p><small>3D Adventure controls: W A S D / arrows · Drag to look · Shift to run · E at a gate · B for discovered notes.</small></p>
 </div>
 
 <div id="win" class="panel" hidden>
