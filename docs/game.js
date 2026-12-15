@@ -577,6 +577,7 @@ function collect() {
     if(!state.keys.has(i)&&k&&near(k.x,k.z,2.3))showRelicRiddle("key",i);
      else if(state.keys.has(i)&&!state.boxKeys.has(i)&&b&&near(b.x,b.z,2.0))showRelicRiddle("box",i);
      if(state.keys.has(i)&&state.boxKeys.has(i)&&nearGate()&&state.gatePanelChapter!==i)showGatePanel();
+     if(!nearGate()&&state.gatePanelChapter===i&&$("gatePanel").hidden)state.gatePanelChapter=-1;
   }
   if (!state.learning) coins.forEach(c => {
     if (c.m.visible && near(c.x, c.z, 1.1)) { c.m.visible = false; state.coins++; beep([988,1318], "triangle"); if(!$("gatePanel").hidden){$("gateCoinHave").textContent=state.coins;$("gateSubmit").disabled=state.coins<GATE_COIN_COST;} }
@@ -772,7 +773,7 @@ $("hintBtn").onclick = () => $("msg").textContent = CHAMBERS[state.solved].hint;
 
 $("skyJourney").onclick=()=>{ $("win").hidden=true;state.won=false;state.open=false;cam.x=28;cam.y=9.35;cam.z=END-38;showTrial("sky",0); };
 $("again").onclick = () => {try{localStorage.removeItem(PROGRESS_KEY);}catch(e){}location.reload();};
-$("gateClose").onclick=()=>{$("gatePanel").hidden=true;state.gatePanelChapter=-1;state.open=false;};
+$("gateClose").onclick=()=>{$("gatePanel").hidden=true;state.gatePanelChapter=state.solved;state.open=false;};
 function returnToWorlds(){state.playing=false;state.open=false;$("puzzle").hidden=true;$("gatePanel").hidden=true;$("win").hidden=true;$("hud").hidden=true;$("start").hidden=false;const touch=$("touchControls");if(touch)touch.hidden=true;for(const k in keys)keys[k]=false;}
 $("exitGame").onclick=returnToWorlds; $("exitWin").onclick=returnToWorlds;
 
