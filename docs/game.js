@@ -441,32 +441,71 @@ function openGate(i) { beep([392,523,659,784,988]);if(gateLocks[i])gateLocks[i].
 const GATE_COIN_COST=5;
 function showGatePanel(){
  if(state.learning||state.solved>=N||!state.keys.has(state.solved)||!state.boxKeys.has(state.solved)||state.gatePanelChapter===state.solved)return;
- state.open=false;state.gatePanelChapter=state.solved;
- $("slotOne").textContent="🔑 FIRST KEY · READY";$("slotTwo").textContent="🔑 CHEST KEY · READY";
+ state.open=false;
+ state.gatePanelChapter=state.solved;
+ $("slotOne").textContent="🔑 FIRST KEY · READY";
+ $("slotTwo").textContent="🔑 CHEST KEY · READY";
  $("slotOne").disabled=true;$("slotTwo").disabled=true;
  $("gateCoinCost").textContent=GATE_COIN_COST;
  $("gateCoinHave").textContent=state.coins;
- $("gateSubmit").disabled=state.coins<GATE_COIN_COST;
+ // Keep Submit clickable: it explains the missing amount instead of looking broken.
+ $("gateSubmit").disabled=false;
+ $("gateSubmit").textContent=state.coins>=GATE_COIN_COST?"Submit keys & coins":"Submit (need "+GATE_COIN_COST+" coins)";
  $("gateFeedback").textContent=state.coins>=GATE_COIN_COST
-   ?"Both keys are ready. Submit 5 gold coins to awaken the gate riddle."
-   :"Both keys are ready, but you need "+(GATE_COIN_COST-state.coins)+" more gold coin(s). Explore this realm and collect the glowing coins.";
+  ?"Both keys are ready. Submit your keys and 5 gold coins."
+  :"Both keys are ready. Collect "+(GATE_COIN_COST-state.coins)+" more gold coin(s), then press Submit.";
  $("gatePanel").hidden=false;
 }
+function flyOfferItems(){
+ const panel=$("gatePanel").getBoundingClientRect();
+ const targetX=panel.left+panel.width/2,targetY=panel.top+panel.height/2;
+ const sources=[$("key"),$("coins")];
+ const symbols=["🔑","🔑","🪙","🪙","🪙"];
+ symbols.forEach((symbol,index)=>{
+  const source=sources[index<2?0:1].getBoundingClientRect();
+  const flyer=document.createElement("div");
+  flyer.className="offer-flyer";flyer.textContent=symbol;
+  flyer.style.left=(source.left+source.width/2)+"px";
+  flyer.style.top=(source.top+source.height/2)+"px";
+  document.body.appendChild(flyer);
+  const dx=targetX-(source.left+source.width/2),dy=targetY-(source.top+source.height/2);
+  requestAnimationFrame(()=>{flyer.style.transform="translate("+dx+"px,"+dy+"px) scale(.25) rotate(540deg)";flyer.style.opacity="0";});
+  setTimeout(()=>flyer.remove(),780);
+ });
+}
 function submitGateOffer(){
- if(state.gatePanelChapter!==state.solved||!state.keys.has(state.solved)||!state.boxKeys.has(state.solved))return;
- if(state.coins<GATE_COIN_COST){$("gateFeedback").textContent="Not enough gold. Collect "+(GATE_COIN_COST-state.coins)+" more coin(s), then return here.";return;}
+ if($("gatePanel").hidden)return;
+ const chapter=state.solved;
+ if(chapter>=N||state.gatePanelChapter!==chapter||!state.keys.has(chapter)||!state.boxKeys.has(chapter)){
+  $("gateFeedback").textContent="Both keys must be collected before submitting.";
+  return;
+ }
+ if(state.coins<GATE_COIN_COST){
+  $("gateFeedback").textContent="You need "+(GATE_COIN_COST-state.coins)+" more gold coin(s). Keep walking along the path, then press Submit again.";
+  $("gateSubmit").textContent="Submit (need "+(GATE_COIN_COST-state.coins)+" more)";
+  return;
+ }
+ flyOfferItems();
  state.coins-=GATE_COIN_COST;
  state.submitted.add("hidden");state.submitted.add("box");
- $("gateCoinHave").textContent=state.coins;
- $("gateFeedback").textContent="Offer accepted! Both keys and 5 gold coins have been placed into the royal lock. The riddle is awakening…";
- const lock=gateLocks[state.solved];
- if(lock){lock.children.forEach(o=>{if(o.material&&o.material.emissive)o.material.emissive.setHex(0x9b6418);});}
- state.offering=true;$("gateSubmit").disabled=true;$("slotOne").textContent="✨ FIRST KEY · OFFERED";$("slotTwo").textContent="✨ CHEST KEY · OFFERED";$("gateCoinHave").textContent="−"+GATE_COIN_COST+" · OFFERED";$("slotOne").classList.add("offering");$("slotTwo").classList.add("offering");beep([523,659,784,988]);
- const chapter=state.solved;
- setTimeout(()=>{if(state.gatePanelChapter!==chapter||state.solved!==chapter)return;$("gatePanel").hidden=true;showTrial("gate",chapter);},850);
+ state.offering=true;
+ $("gateSubmit").disabled=true;
+ $("gateSubmit").textContent="Offer accepted ✓";
+ $("slotOne").textContent="✨ FIRST KEY · OFFERED";
+ $("slotTwo").textContent="✨ CHEST KEY · OFFERED";
+ $("slotOne").classList.add("offering");$("slotTwo").classList.add("offering");
+ $("gateCoinHave").textContent="−"+GATE_COIN_COST+" · OFFERED";
+ $("gateFeedback").textContent="Your two keys and 5 gold coins are entering the royal offer…";
+ const lock=gateLocks[chapter];
+ if(lock)lock.children.forEach(o=>{if(o.material&&o.material.emissive)o.material.emissive.setHex(0x9b6418);});
+ beep([523,659,784,988]);
+ setTimeout(()=>{
+  if(state.gatePanelChapter!==chapter||state.solved!==chapter)return;
+  $("gatePanel").hidden=true;
+  showTrial("gate",chapter);
+ },900);
 }
-$("gateSubmit").onclick=submitGateOffer;
-
+$("gateSubmit").addEventListener("click",submitGateOffer);
 function move(dt) {
   if (!state.playing || state.open) return;
   const f = (keys.KeyW||keys.ArrowUp?1:0) - (keys.KeyS||keys.ArrowDown?1:0);
@@ -580,7 +619,7 @@ function collect() {
      if(!nearGate()&&state.gatePanelChapter===i&&$("gatePanel").hidden)state.gatePanelChapter=-1;
   }
   if (!state.learning) coins.forEach(c => {
-    if (c.m.visible && near(c.x, c.z, 2.5)) { c.m.visible = false; state.coins++; beep([988,1318], "triangle"); if(!$("gatePanel").hidden){$("gateCoinHave").textContent=state.coins;$("gateSubmit").disabled=state.coins<GATE_COIN_COST;$("gateFeedback").textContent=state.coins>=GATE_COIN_COST?"Your offering is ready — submit both keys and 5 gold coins.":"Collect "+(GATE_COIN_COST-state.coins)+" more gold coin(s) while walking."; } }
+    if (c.m.visible && near(c.x, c.z, 3.6)) { c.m.visible = false; state.coins++; $("coins").textContent=state.coins; beep([988,1318], "triangle"); if(!$("gatePanel").hidden){$("gateCoinHave").textContent=state.coins;$("gateSubmit").textContent=state.coins>=GATE_COIN_COST?"Submit keys & coins":"Submit (need "+(GATE_COIN_COST-state.coins)+" more)";$("gateFeedback").textContent=state.coins>=GATE_COIN_COST?"Your offering is ready — submit both keys and 5 gold coins.":"Collect "+(GATE_COIN_COST-state.coins)+" more gold coin(s) while walking."; } }
   });
   const island = Math.floor(-(cam.z-0)/GAP);
   if (island >= 0 && island < N && !state.seen.has(island)) {
