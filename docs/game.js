@@ -179,15 +179,19 @@ function buildIsland(i) {
     side: THREE.DoubleSide, depthWrite: false }), 0, 2.8, z, barrier);
   for (let x = -2.8; x <= 2.8; x += 0.8) add(new THREE.BoxGeometry(0.07, 5.6, 0.07), glow(c), x, 2.8, z, barrier);
   gates.push(barrier);
-  const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.55,z-.16);
-  for(const lx of [-.82,.82]){
-    const body=new THREE.Mesh(new THREE.BoxGeometry(.62,.78,.2),new THREE.MeshStandardMaterial({color:0x9a7134,metalness:.78,roughness:.24,emissive:0x2c1b06}));
-    body.position.x=lx;lockPair.add(body);
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.22,.075,8,18,Math.PI),new THREE.MeshStandardMaterial({color:0xe8c77e,metalness:.82,roughness:.2}));
-    ring.position.set(lx,.48,0);lockPair.add(ring);
-    const hole=new THREE.Mesh(new THREE.CircleGeometry(.07,12),new THREE.MeshBasicMaterial({color:0x241707}));
-    hole.position.set(lx,-.03,.112);lockPair.add(hole);
+  // One royal lock-plate with two keyholes: the keys feel like one joined mechanism.
+  const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.65,z-.22);
+  const plateMat=new THREE.MeshStandardMaterial({color:0x76502b,metalness:.82,roughness:.23,emissive:0x241405});
+  const goldMat=new THREE.MeshStandardMaterial({color:0xe6bd68,metalness:.88,roughness:.2,emissive:0x4a2c08});
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(2.65,1.85,.24),plateMat);lockPair.add(plate);
+  const rim=new THREE.Mesh(new THREE.BoxGeometry(2.82,2.02,.12),goldMat);rim.position.z=-.12;lockPair.add(rim);
+  for(const lx of [-.62,.62]){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.075,10,28),goldMat);ring.position.set(lx,.25,.17);lockPair.add(ring);
+    const keyStem=new THREE.Mesh(new THREE.BoxGeometry(.12,.34,.08),goldMat);keyStem.position.set(lx,-.08,.17);lockPair.add(keyStem);
+    const hole=new THREE.Mesh(new THREE.CircleGeometry(.105,16),new THREE.MeshBasicMaterial({color:0x160e08}));hole.position.set(lx,.25,.22);lockPair.add(hole);
+    const slit=new THREE.Mesh(new THREE.BoxGeometry(.07,.23,.025),new THREE.MeshBasicMaterial({color:0x160e08}));slit.position.set(lx,-.08,.22);lockPair.add(slit);
   }
+  const crest=new THREE.Mesh(new THREE.OctahedronGeometry(.22,1),goldMat);crest.position.set(0,.78,.18);lockPair.add(crest);
   gateLocks.push(lockPair);
   for (const s of [-1, 1]) for (let x = 6.6; x <= 11; x += 2.2)    // tree line closing the sides of the gate
     place("trees_A_medium", s*x, 0, z, 3.4, x*3);
@@ -287,7 +291,7 @@ function buildHall() {
   const gardenZ=END+8;
   const pathMat=new THREE.MeshStandardMaterial({color:0xb6a58d,roughness:.92});
   const grassMat=new THREE.MeshStandardMaterial({color:0x526b49,roughness:1});
-  const flowerMats=[0xe8a6b7,0xf0d38a,0xc6a8df,0xf3eee0].map(color=>new THREE.MeshStandardMaterial({color,roughness:.7}));
+  const flowerMats=[0xe58eaf,0xf4cf75,0xb998e8,0xf7eee1,0xd96f9b].map(color=>new THREE.MeshStandardMaterial({color,roughness:.62}));
   const garden=new THREE.Group();scene.add(garden);goRealmDecor.push(garden);
   for(let n=0;n<44;n++){
     const z=gardenZ+10-n*1.65,x=Math.sin(n*.22)*3.2;
@@ -295,12 +299,12 @@ function buildHall() {
     tile.rotation.y=Math.sin(n*.22)*.12;
     for(const side of [-1,1]){
       const bx=x+side*(3.8+(n%3)*.18),bz=z;
-      const bed=add(new THREE.CylinderGeometry(1.05,1.05,.18,12),grassMat,bx,.02,bz,garden);
+      const bed=add(new THREE.CylinderGeometry(1.22,1.22,.2,16),grassMat,bx,.02,bz,garden);
       for(let f=0;f<5;f++){
         const fx=bx+Math.cos(f*1.256+n)*.65,fz=bz+Math.sin(f*1.256+n)*.55;
         const stem=add(new THREE.CylinderGeometry(.035,.045,.55,5),new THREE.MeshStandardMaterial({color:0x456b3b}),fx,.32,fz,garden);
-        const bloom=add(new THREE.SphereGeometry(.17,8,6),flowerMats[(f+n)%flowerMats.length],fx,.62,fz,garden);
-        bloom.scale.set(1,1.2,.8);
+        const bloom=add(new THREE.IcosahedronGeometry(.22,1),flowerMats[(f+n)%flowerMats.length],fx,.66,fz,garden);
+        bloom.scale.set(.92,1.08,.92);
       }
       if(n%7===0){
         const lamp=place("torch_lit",bx+side*.5,.3,bz,1.5,0,garden);
@@ -356,21 +360,8 @@ function buildHall() {
   }
   // Far wall opens into a second, darker vault room.
   wallAt("wall",-12,backZ);wallAt("wall",-8,backZ);wallAt("wall_doorway",0,backZ);wallAt("wall",8,backZ);wallAt("wall",12,backZ);
-  // Twin heavy gates with raised bronze panels and animated hinges.
-  for(const side of [-1,1]) {
-    const hinge=new THREE.Group();hinge.position.set(side*3.5,0,frontZ-.18);scene.add(hinge);
-    const leaf=new THREE.Group();hinge.add(leaf);
-    const cx=side<0?1.72:-1.72;
-    const panel=add(new THREE.BoxGeometry(3.45,6.15,.42),new THREE.MeshStandardMaterial({color:0x56313a,roughness:.58}),cx,3.08,0,leaf);panel.castShadow=true;
-    for(const y of [.25,5.9]) add(new THREE.BoxGeometry(3.5,.15,.55),brass,cx,y,0,leaf);
-    for(const x of [cx-1.62,cx+1.62]) add(new THREE.BoxGeometry(.13,6,.55),brass,x,3.08,0,leaf);
-    for(const y of [1.35,3.05,4.75]) {
-      const disk=add(new THREE.CylinderGeometry(.32,.32,.1,16),brass,cx,y,.27,leaf);disk.rotation.x=Math.PI/2;
-      add(new THREE.SphereGeometry(.13,12,10),new THREE.MeshStandardMaterial({color:0xf0c879,metalness:.4,roughness:.22,emissive:0x48270d}),cx,y,.36,leaf);
-    }
-    palaceDoors.push({hinge,side});
-  }
-  palaceBlocker=solids.length;solids.push([0,frontZ+1,3.25]);
+  // Keep the grand palace arch permanently clear: the final gate already provides the reveal.
+  // No second brown door or invisible blocker should interrupt the view into the royal garden.
   // Imported furniture and real 3D props make the side galleries feel inhabited.
   for(const side of [-1,1]) for(let z=frontZ-13;z>backZ+12;z-=16) {
     place("shelf_large",side*10.8,0,z,3.4,side*Math.PI/2);
@@ -448,6 +439,20 @@ function buildWorld() {
   const royalGround=add(new THREE.PlaneGeometry(30,Math.abs(END)+52),matte(0x777b68),0,-.12,(6+END)/2,scene);royalGround.rotation.x=-Math.PI/2;royalGround.receiveShadow=true;goCourtyard.push(royalGround);
   const royalWalk=add(new THREE.BoxGeometry(5,.16,Math.abs(END)+42),matte(0xb9a77d),0,-.2,(6+END)/2,scene);
   royalWalk.receiveShadow=true;goCourtyard.push(royalWalk);
+  // Final approach: shallow reflecting pools on both sides and a solid stone bridge straight to the open arch.
+  const approachZ=END+23,waterMat=new THREE.MeshStandardMaterial({color:0x477f91,metalness:.42,roughness:.19,transparent:true,opacity:.86});
+  for(const side of [-1,1]){
+    const pool=add(new THREE.BoxGeometry(5.2,.08,17),waterMat,side*5.65,-.025,approachZ,scene);goCourtyard.push(pool);
+    for(let n=0;n<7;n++){
+      const ripple=add(new THREE.TorusGeometry(.22+(n%3)*.12,.018,5,20),new THREE.MeshBasicMaterial({color:0xa9d7d7,transparent:true,opacity:.32}),side*(4.2+(n%2)*1.5),.035,approachZ-6+n*1.9,scene);
+      ripple.rotation.x=-Math.PI/2;goCourtyard.push(ripple);
+    }
+  }
+  const bridge=add(new THREE.BoxGeometry(5.8,.32,17.8),matte(0xd4c4a4),0,.12,approachZ,scene);bridge.receiveShadow=true;goCourtyard.push(bridge);
+  for(const side of [-1,1]){
+    const rail=add(new THREE.BoxGeometry(.18,.62,17.8),matte(0x9c8359),side*2.82,.43,approachZ,scene);goCourtyard.push(rail);
+    for(let n=0;n<6;n++){const post=add(new THREE.BoxGeometry(.28,.9,.28),matte(0xe0c995),side*2.82,.55,approachZ-7+n*2.8,scene);goCourtyard.push(post);}
+  }
   for(const x of [-9,9]){
     const border=add(new THREE.BoxGeometry(.32,.22,Math.abs(END)+40),matte(0xb18c48),x,-.12,(6+END)/2,scene);
     goCourtyard.push(border);
