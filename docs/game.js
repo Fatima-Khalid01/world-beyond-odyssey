@@ -524,8 +524,29 @@ go:[
 {key:["Key-value data uses a map.","Which Go type stores key-value pairs?","map","slice","array"],box:["A custom grouped record uses named fields.","Which type groups fields?","struct","interface","map"],gate:["A flexible sequence is a slice.","Which type is a flexible view over an array?","slice","array","map"]},
 {key:["A pointer stores an address.","Which symbol dereferences a pointer?","*","&","%"],box:["Go represents no error with a special value.","Which value means no error?","nil","false","zero"],gate:["Check whether a function returned an error.","Which condition checks for an error?","err != nil","err == true","err > 0"]}
 ]};
+const wheelTrials={
+python:[
+["A wheel spins 3 times each second for 4 seconds. How many turns?","12","7","34"],
+["A loop runs range(3). How many iterations?","3","2","4"],
+["Which condition checks that x is at least 5?","x >= 5","x == 5","x <= 5"],
+["Which keyword sends a function result back?","return","print","def"],
+["What does len('code') return?","4","3","5"],
+["Which value is false in Python?","False","True","None"],
+["What does [4,8][1] return?","8","4","1"],
+["Which block catches an exception?","except","try","raise"]
+],
+go:[
+["A wheel spins 3 times each second for 4 seconds. How many turns?","12","7","34"],
+["A loop runs 3 times. How many iterations?","3","2","4"],
+["Which condition checks that x is at least 5?","x >= 5","x == 5","x <= 5"],
+["Which keyword sends a function result back?","return","fmt.Println","func"],
+["What is len('code')?","4","3","5"],
+["What is the zero value of bool?","false","true","nil"],
+["What does []int{4,8}[1] return?","8","4","1"],
+["How do you check a Go error?","err != nil","err == true","err > 0"]
+]};
 function showTrial(stage,index,batRef=null){
- const data=trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
+ const data=stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
  pendingTrial={stage,index,batRef};state.open=true;
  $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"The treasure guardian's lock":stage==="gate"?"The ancient gate's final seal":"Bat attack · Emergency code";
  $("relicQuestion").textContent=data[0]+" "+data[1];
@@ -542,6 +563,7 @@ function answerTrial(choice){
  else if(stage==="box"){state.boxKeys.add(index);const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-.9;b.lid.position.y=1.25;b.light.visible=false;banner("The guardian's chest is open","Take both seals to the gate.");beep([784,988,1174]);}
  else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The gate is opening…";beep([392,494,587,784,988]);setTimeout(()=>{const gate=gates[index];if(gate){gate.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=.04;});gate.position.y=-7;} $("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();},850);return;}
  else if(stage==="bat"&&batRef){batRef.active=false;batRef.group.visible=false;state.batsCleared=(state.batsCleared||0)+1;banner("One bat driven away!","Keep moving — the remaining bats are still guarding the path.");beep([740,520,360]);}
+ else if(stage==="wheel"){const wheel=hazardWheels.find(h=>h.chapter===index);if(wheel){wheel.cleared=true;wheel.rig.visible=false;}banner("Iron wheel disabled!","The path is clear. Continue to the key.");beep([740,880,1174]);}
  pendingTrial=null;$("relicRiddle").hidden=true;state.open=false;
 }
 
