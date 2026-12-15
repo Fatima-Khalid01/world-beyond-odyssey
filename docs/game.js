@@ -141,6 +141,21 @@ function buildIsland(i) {
                  T("barrel_large",5.8,15,1.2,0,0.7); T("crates_stacked",-5.8,20,1.6,0.4,0.9); }
   if (i === 7) for (let k = 0; k < 8; k++) { const s = k%2?1:-1, m = add(new THREE.OctahedronGeometry(0.9), glow(c), s*(8+rnd(k)*3), 2+rnd(k+2)*3, z+3+k*2.6); m.scale.y = 1.8; spin.push(m); }
   for (let k = 0; k < 8; k++) place(k%2 ? "rock_single_A" : "trees_B_small", (k%2?1:-1)*(10.4+rnd(i*9+k)), 0, z+2+k*3, k%2 ? 1 : 2.4, k);
+
+  // Two genuinely different realm sets are built once, then toggled by the selected path.
+  const grove = new THREE.Group(); scene.add(grove); pythonRealmDecor.push(grove);
+  const palace = new THREE.Group(); scene.add(palace); goRealmDecor.push(palace);
+  for(let k=0;k<7;k++){
+    const side=k%2?1:-1, px=side*(5.8+(k%3)*1.1), pz=z+4+k*3.1;
+    place(k%2?"tree_single_A":"tree_single_B",px,0,pz,4.5+(k%3),k*.7,grove);
+    const orb=add(new THREE.IcosahedronGeometry(.32,1),glow(0x8dffc4),px,2.4,pz,grove); spin.push(orb);
+    place(k%3===0?"building_tower_A_blue":"building_castle_blue",side*7.6,0,z+7+k*4.2,k%3===0?7.5:5.2,side*.08,palace);
+    place("pillar_decorated",-side*5.8,0,z+6+k*3.4,3.4,0,palace);
+    const hedge=add(new THREE.BoxGeometry(1.8,1.15,.7),matte(0x315f49),-side*7.4,.55,z+5+k*3.3, palace);
+    hedge.rotation.y=side*.12;
+  }
+  const fountain=add(new THREE.CylinderGeometry(1.2,1.5,.5,16),matte(0x6e9fba),0,.25,z+18,palace);
+  add(new THREE.CylinderGeometry(.28,.28,2.2,12),glow(0x7ddfff),0,1.45,z+18,palace);
 }
 
 function buildHall() {                     // the great hall behind the last gate
