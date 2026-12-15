@@ -549,7 +549,7 @@ go:[
 function showTrial(stage,index,batRef=null){
  const data=stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
  pendingTrial={stage,index,batRef};state.open=true;
- $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"The treasure guardian's lock":stage==="gate"?"The ancient gate's final seal":"Bat attack · Emergency code";
+ $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"The treasure guardian's lock":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":"Bat attack · Emergency code";
  $("relicQuestion").textContent=data[0]+" "+data[1];
  const answers=$("relicAnswers");answers.replaceChildren();
  data.slice(2).forEach((label,n)=>{const b=document.createElement("button");b.className="primary";b.textContent=label;b.onclick=()=>answerTrial(n);answers.appendChild(b);});
@@ -782,8 +782,7 @@ addEventListener("keydown", e => {
   if (e.code === "KeyE" && nearGate()) {
     e.preventDefault();
     if(state.learning){if(state.learned.has(state.solved))openPuzzle();}
-    else if(state.keys.has(state.solved)&&state.boxKeys.has(state.solved)&&state.codeKeys.has(state.solved))showGatePanel();
-    else if(state.keys.has(state.solved)&&state.boxKeys.has(state.solved))openPuzzle();
+    else if(state.keys.has(state.solved)&&state.boxKeys.has(state.solved))showGatePanel();
   }
 });
 addEventListener("keyup", e => keys[e.code] = false);
