@@ -46,23 +46,28 @@
  .start-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0 10px;text-align:left}
  .choice-card{min-height:190px;padding:20px;border:1px solid #ffffff35;border-radius:18px;background:linear-gradient(145deg,#ffffff16,#ffffff06);transition:.22s}
  .choice-card:hover{transform:translateY(-5px);border-color:#f3d18a;box-shadow:0 12px 36px #0007}
- .choice-art{font-size:38px;margin-bottom:10px;filter:drop-shadow(0 0 12px #ffda8b)}
+ .choice-art{height:48px;margin-bottom:10px;position:relative;filter:drop-shadow(0 0 12px #ffda8b)}
+ .crest{display:block;width:54px;height:48px;margin:auto;background:linear-gradient(145deg,#f5d98c,#8c6c36);clip-path:polygon(50% 0,92% 17%,85% 70%,50% 100%,15% 70%,8% 17%)}
+ .botanical-art:before{content:"";position:absolute;left:calc(50% - 2px);top:2px;width:4px;height:42px;background:#8de0a8;border-radius:4px}
+ .botanical-art:after{content:"";position:absolute;left:calc(50% - 19px);top:8px;width:38px;height:29px;border-radius:100% 0 100% 0;background:linear-gradient(135deg,#c3f2a0,#3eaa76);transform:rotate(-25deg)}
+ .palace-art:before{content:"";position:absolute;left:calc(50% - 28px);bottom:1px;width:56px;height:34px;background:linear-gradient(90deg,#e5d7ad,#b99b60);clip-path:polygon(0 100%,0 35%,22% 35%,22% 0,39% 0,39% 35%,61% 35%,61% 0,78% 0,78% 35%,100% 35%,100% 100%)}
+ .palace-art:after{content:"";position:absolute;left:calc(50% - 4px);bottom:1px;width:8px;height:20px;background:#5b4931;border-radius:8px 8px 0 0}
  .choice-card h3{margin:0;color:#ffe2b8;font:600 21px Georgia,serif}.choice-card p{color:#d5cce9;min-height:48px}
  .choice-card button,.choice-card a.btn{width:100%;margin:8px 0 0;text-align:center}
  .language-card{position:relative;overflow:hidden;min-height:225px;background:linear-gradient(145deg,#ffffff18,#ffffff05)}
  .language-card:after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;right:-55px;top:-70px;filter:blur(2px);opacity:.24;pointer-events:none}
  .python-card{border-color:#8ed7a766;background:linear-gradient(145deg,#245b4c88,#132c3caa)}
  .python-card:after{background:#83ffc2;box-shadow:0 0 70px 35px #83ffc2}
- .go-card{border-color:#f6acd477;background:linear-gradient(145deg,#9b4d83aa,#4b245faa)}
- .go-card:after{background:#ffb8df;box-shadow:0 0 70px 35px #ffb8df}
- .go-card .path-button{background:linear-gradient(100deg,#ffd2e9,#ee83bd)!important}
+ .go-card{border-color:#d8c18b99;background:linear-gradient(145deg,#6d684aee,#343c2cdd)}
+ .go-card:after{background:#e3c77a;box-shadow:0 0 70px 35px #e3c77a}
+ .go-card .path-button{background:linear-gradient(100deg,#e7d5a1,#b79554)!important}
  .choice-card .secondary-path{width:100%;margin:7px 0 0;background:#ffffff12;border:1px solid #ffffff35;font-size:13px}
  #difficulty{z-index:5;text-align:center;width:min(500px,94vw);background:radial-gradient(ellipse at 50% 0%,#7c426c,#291638 65%,#100a20);border-color:#ffb8df88}
  #difficulty button{min-width:180px}
  .adventure-card{background:linear-gradient(145deg,#61417a88,#211b48aa);border-color:#d7b36d77}
  .path-button{font-weight:700!important;border:0!important;color:#10152b!important}
  .python-card .path-button{background:linear-gradient(100deg,#a8efc0,#54c6a0)!important}
- .go-card .path-button{background:linear-gradient(100deg,#ffd2e9,#ee83bd)!important}
+ .go-card .path-button{background:linear-gradient(100deg,#e7d5a1,#b79554)!important}
  .adventure-card button{background:linear-gradient(100deg,#e8c77e,#c58a58)!important;color:#24172c!important;border:0!important;font-weight:700!important}
  #learnFirst{background:linear-gradient(100deg,#d7b36d,#a875c9);color:#21152a;border:0;font-weight:700}
  #guest{background:linear-gradient(100deg,#637edc,#9566ce);border:0;font-weight:700}
@@ -115,17 +120,17 @@
 
 
 <div id="start" class="panel">
- <div class="start-mark" aria-hidden="true">✧ 🏰 ✧</div><h2>The World Beyond</h2>
+ <div class="start-mark" aria-hidden="true"><span class="crest"></span></div><h2>The World Beyond</h2>
  <p>One beautiful 3D universe. Two ways to master code. One unforgettable adventure.</p>
  <p id="loading">Building the world...</p>
  <div class="start-choices">
-  <section class="choice-card language-card python-card"><div class="choice-art">🌿 🐍 ✨</div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button" disabled>Learning Path</button><button id="pythonChallenge" class="secondary-path" disabled>Challenge Path</button></section>
-  <section class="choice-card language-card go-card"><div class="choice-art">💗 🏰 🌸</div><h3>Go · Pink Palace</h3><p>Enter a completely different pink royal kingdom with grand palace towers, rose gardens, fountains and crystal halls. Learn Go or take its challenges.</p><button id="goStart" class="path-button" disabled>Learning Path</button><button id="goChallenge" class="secondary-path" disabled>Challenge Path</button></section>
+  <section class="choice-card language-card python-card"><div class="choice-art botanical-art" aria-hidden="true"></div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button" disabled>Learning Path</button><button id="pythonChallenge" class="secondary-path" disabled>Challenge Path</button></section>
+  <section class="choice-card language-card go-card"><div class="choice-art palace-art" aria-hidden="true"></div><h3>Go · Royal Kingdom</h3><p>Explore a grand land kingdom with ivory palaces, golden courtyards, gardens, fountains and royal halls. A whole new world for Go.</p><button id="goStart" class="path-button" disabled>Learning Path</button><button id="goChallenge" class="secondary-path" disabled>Challenge Path</button></section>
   
  </div>
  <p><small>Choose a language, then enter its Learning Path or Challenge Path.</small></p>
  <input id="addr" hidden placeholder="g1..." autocomplete="off"><p id="startMsg" hidden></p><button id="enter" hidden disabled>Enter and save my progress</button>
- <p><small>W A S D / arrows to move · Drag to look · Shift to run · E to interact · A to accept a key · H for a clue · Esc to go back.</small></p>
+ <p><small>W A S D / arrows to move · Drag to look · Shift to run · H for a clue · Esc to go back.</small></p>
 </div>
 
 <div id="difficulty" class="panel" hidden><h2>Choose Your Challenge</h2><p>Pick the difficulty for your coding adventure.</p><button id="beginnerChallenge" class="primary">🌷 Beginner</button><button id="advancedChallenge" class="primary">💎 Adventurous</button><br><button id="difficultyClose" class="quiet">Back</button></div>
@@ -139,8 +144,6 @@
  <p><small>You explored the realms, solved their trials and reached the final treasure.</small></p>
  <div class="win-actions"><button id="again">Play again</button><button id="exitWin">Back to worlds</button></div>
 </div>
-
-<div id="interactionPanel" class="panel" hidden><h2 id="interactionTitle">Golden Key</h2><p id="interactionText"></p><button id="acceptInteraction" class="primary">A · Accept</button><button id="cancelInteraction" class="quiet">Back</button></div>
 
 <div id="gatePanel" class="panel" hidden><h2>Ancient Gate</h2><p>Two seals are needed to open this passage.</p><div class="gate-slots"><button id="slotOne">✧ Submit golden key</button><button id="slotTwo">✧ Submit box key</button></div><p id="gateFeedback"></p><button id="gateClose" class="quiet">Back to world</button></div>
 
