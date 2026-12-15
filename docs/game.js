@@ -479,9 +479,11 @@ function beep(notes, type = "sine") {
 function wrongSound(){
  if(!audio||audio.state!=="running")return;
  const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
- osc.type="sine";osc.frequency.setValueAtTime(310,now);osc.frequency.exponentialRampToValueAtTime(175,now+.48);
+ osc.type="sine";osc.frequency.setValueAtTime(300,now);osc.frequency.exponentialRampToValueAtTime(165,now+1);
  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.12,now+.06);
- gain.gain.setValueAtTime(.12,now+.28);gain.gain.exponentialRampToValueAtTime(.0001,now+1);
+ gain.gain.setValueAtTime(.12,now+.23);gain.gain.setValueAtTime(.0001,now+.31);
+ gain.gain.setValueAtTime(.0001,now+.48);gain.gain.linearRampToValueAtTime(.10,now+.56);
+ gain.gain.setValueAtTime(.10,now+.78);gain.gain.exponentialRampToValueAtTime(.0001,now+1);
  osc.connect(gain).connect(audio.destination);osc.start(now);osc.stop(now+1);
 }
 // ---- play ----
