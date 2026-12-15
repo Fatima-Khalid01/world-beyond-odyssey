@@ -7,7 +7,7 @@ const GAP = 26, N = CHAMBERS.length;
 const gateZ = i => -GAP*(i+1);
 const END = gateZ(N-1) - 30;   // great hall
 const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0,
-  keys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, learning:false, hintActive:false };
+  keys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, learning:false, challenge:false, challengeLevel:"beginner", hintActive:false };
 const cam = { x: 0, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
 
@@ -362,6 +362,25 @@ function hud() {
 }
 
 
+function getChallengeCode(i,a,b){
+ const py=[
+  `x = ${a}\nx = x + ${b} * 2\nprint(x)`,
+  `power = ${a*10}\nparts = ${b}\nprint(power // parts)`,
+  `a, b = ${a}, ${b}\nif a > b:\n    print(a - b)\nelse:\n    print(a + b)`,
+  `total = 0\nfor i in range(1, ${a+6}):\n    if i == ${b}:\n        continue\n    total += i\nprint(total)`,
+  `def mix(x, y):\n    return x * y, x + y\np, s = mix(${a}, ${b})\nprint(p - s)`,
+  `items = [${a}, ${b}, ${a+b}]\nitems.append(len(items))\nprint(items[3] * items[0] + items[2])`,
+  `class Box:\n    def __init__(self, n): self.n = n\n    def add(self, amount): self.n += amount\nbox = Box(${a})\nbox.add(${b})\nprint(box.n)`,
+  `value = int("42")\nprint(value + ${a} + ${b})`
+ ];
+ const go=CHAMBERS[i].code(a,b);
+ if(state.challengeLevel==="adventurous"){
+   if(state.language==="python") return "# ADVENTUROUS TRIAL\n"+py[i]+"\n# Trace every step before answering.";
+   return "// ADVENTUROUS TRIAL\n"+go+"\n// Trace every step before answering.";
+ }
+ return state.language==="python"?py[i]:go;
+}
+
 // Deterministic local puzzle numbers for offline practice.
 function params(chamber, address) {
   let h = 0;
@@ -375,10 +394,11 @@ function openPuzzle() {
   const i = state.solved, ch = CHAMBERS[i], [a, b] = params(i+1, state.address);
   state.open = true;
   const course = state.learning ? LEARNING_PATH[state.language || "go"][i] : null;
-  $("title").textContent = `${i+1}. ${course ? course.label : ch.name}`;
+  const challengeCode = state.challenge ? getChallengeCode(i,a,b) : null;
+  $("title").textContent = `${i+1}. ${course ? course.label : ch.name}`+(state.challenge?" · "+state.challengeLevel.toUpperCase():"");
   $("lesson").textContent = course ? course.lesson : ch.lesson;
   $("lessonTakeaway").textContent = course ? "Remember this idea. You will use it in the challenge ahead." : ch.hint;
-  $("code").textContent = course ? course.code : ch.code(a, b);
+  $("code").textContent = course ? course.code : challengeCode || ch.code(a, b);
   $("answer").value = ""; $("msg").textContent = ""; $("chain").textContent = "";
   $("learnStage").hidden = !state.learning; $("challengeStage").hidden = state.learning;
   $("learningQuizStage").hidden = true;
@@ -426,16 +446,32 @@ function start() {
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
 }
+function setRealm(language){state.language=language;pythonRealmDecor.forEach(g=>g.visible=language==="python");goRealmDecor.forEach(g=>g.visible=language==="go");}
 function startLearning(language){
-  state.language=language; pythonRealmDecor.forEach(g=>g.visible=language==="python"); goRealmDecor.forEach(g=>g.visible=language==="go"); state.learning=true; state.solved=0; state.learned.clear();
+  setRealm(language);state.challenge=false;state.learning=true; state.solved=0; state.learned.clear();
   state.keys.clear(); state.codeKeys.clear(); state.submitted.clear(); state.seen.clear(); state.won=false; cam.x=0; cam.z=6;
   learningScrolls.forEach(s=>{s.found=false;s.group.visible=true;});
   start(); banner(language==="python"?"Welcome to the Emerald Grove":"Welcome to the Crystal Citadel",`Your ${language.toUpperCase()} journey begins. Find the glowing scrolls.`);
 }
 $("pythonStart").onclick=()=>startLearning("python");
 $("goStart").onclick=()=>startLearning("go");
+let pendingChallengeLanguage="python";
+function chooseChallenge(language){pendingChallengeLanguage=language;$("difficulty").hidden=false;}
+$("pythonChallenge").onclick=()=>chooseChallenge("python");
+$("goChallenge").onclick=()=>chooseChallenge("go");
+$("difficultyClose").onclick=()=>$("difficulty").hidden=true;
+$("beginnerChallenge").onclick=()=>startChallenge(pendingChallengeLanguage,"beginner");
+$("advancedChallenge").onclick=()=>startChallenge(pendingChallengeLanguage,"adventurous");
+function startChallenge(language,level){
+  setRealm(language);state.learning=false;state.challenge=true;state.challengeLevel=level;
+  state.solved=0;state.keys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;
+  state.address="challenge-"+language+"-"+level;state.save=false;cam.x=0;cam.z=6;
+  $("difficulty").hidden=true;start();
+  banner(level==="beginner"?"Beginner challenge":"Adventurous challenge",
+    language.toUpperCase()+" · "+(level==="beginner"?"Build confidence with core logic.":"Solve tougher multi-step code trials."));
+}
 $("guest").onclick = () => {
-  state.language="go"; pythonRealmDecor.forEach(g=>g.visible=false); goRealmDecor.forEach(g=>g.visible=true);
+  setRealm("go");state.challenge=false;
   state.learning=false;
   state.address = "practice-player"; // deterministic local practice values
   state.save = false; state.solved = 0; start();
