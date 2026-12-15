@@ -122,9 +122,8 @@ function buildSpikeWheel(z, index) {
   }
   wheel.rotation.y=Math.PI/2;
   rig.position.set(0,1.45,z);
-  hazardWheels.push({rig,wheel,z,phase:index*1.7,lastHit:0});
-  // Narrow the approach with invisible collision boundaries: hugging either edge no longer bypasses the wheel.
-  solids.push([-6.5,z,5.7],[6.5,z,5.7]);
+  hazardWheels.push({rig,wheel,z,phase:index*1.7,lastHit:0,chapter:index,cleared:false});
+
 }
 function ensureDamageUI(){
   if(damageOverlay)return;
@@ -162,7 +161,7 @@ function buildIsland(i) {
     const bat=batTemplate.scene.clone(true);batGroup.add(bat);
     const bounds=new THREE.Box3().setFromObject(bat),height=Math.max(.001,bounds.max.y-bounds.min.y);
     bat.scale.setScalar(5.2/height);
-    batGroup.position.set(i%2?-5.8:5.8,4.6,z+GAP*.48);
+    batGroup.position.set(i%2?-5.8:5.8,2.7,z+13);
     batGroup.rotation.y=i%2?Math.PI:0;
     const mixer=new THREE.AnimationMixer(bat);
     const fly=batTemplate.animations.find(a=>/fly/i.test(a.name))||batTemplate.animations[0];
@@ -486,7 +485,7 @@ function move(dt) {
     const dx = x-ox, dz = z-oz, d = Math.hypot(dx, dz);
     if (d < or && d > 0) { x = ox + dx/d*or; z = oz + dz/d*or; }
   }
-  const limit = state.solved < N ? gateZ(state.solved)+1.6 : END-7;
+  const limit = state.solved < N ? gateZ(state.solved)+1.6 : END-52;
   const wide = state.language==="go" ? 13.2 : (z < END+14 ? 9.2 : 10.6);
   cam.x = Math.max(-wide, Math.min(wide, x));
   cam.z = Math.max(limit, Math.min(11, z));
