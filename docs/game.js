@@ -156,7 +156,7 @@ function buildIsland(i) {
   }
   if ([1,3,5,7].includes(i)) buildSpikeWheel(z + GAP*0.54, i);     // moving iron wheel trap
   if (batTemplate && [1,3,5,7].includes(i)) {
-    const batGroup=new THREE.Group();scene.add(batGroup);
+    const batGroup=new THREE.Group();batGroup.visible=false;scene.add(batGroup);
     const bat=batTemplate.scene.clone(true);batGroup.add(bat);
     const bounds=new THREE.Box3().setFromObject(bat),height=Math.max(.001,bounds.max.y-bounds.min.y);
     bat.scale.setScalar(5.2/height);
@@ -221,7 +221,7 @@ function buildIsland(i) {
   const grove = new THREE.Group(); grove.visible = false; scene.add(grove); pythonRealmDecor.push(grove);
   const palace = new THREE.Group(); palace.visible = false; scene.add(palace); goRealmDecor.push(palace);
   // Go realm: imported GLTF environment models only; no decorative primitive shapes.
-  const estate=new THREE.Group();estate.visible=false;scene.add(estate);goRealmDecor.push(estate);
+  const estate=new THREE.Group();estate.visible=false;scene.add(estate); // Intermediate chapters are gardens and ruins; the palace is reserved for the final destination.
   const grandPalace=place("building_castle_red",0,0,mid+13,20,0,estate);
   grandPalace.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   place("building_tower_A_red",-10,0,mid+5,10,0,estate);
