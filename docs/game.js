@@ -501,6 +501,49 @@ const near = (x, z, d) => Math.hypot(cam.x-x, cam.z-z) < d;
 const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 4.2;
 const hasKey = (i = state.solved) => state.keys.has(i);
 
+let pendingTrial=null;
+const trialBank={
+python:[
+{key:["Variables store values.","Which line assigns 12 to coins?","coins = 12","coins == 12","12 = coins"],box:["Follow the assignment steps.","What is total after total = 4 + 3?","7","4","3"],gate:["Check the built-in type name.","What is type(12).__name__?","int","str","bool"]},
+{key:["Strings represent text.","Which value is a string?","\"river\"","42","False"],box:["Lists use zero-based indexes.","What is tools[0] for ['map','key']?","map","key","0"],gate:["Evaluate the Boolean expression.","What is 5 > 2?","True","False","5"]},
+{key:["One collection stores only unique values.","Which collection removes duplicates?","set","list","tuple"],box:["Read the value by its dictionary key.","What is hero['name'] if hero={'name':'Mira'}?","Mira","name","hero"],gate:["Count the list elements.","What does len([2,4,6]) return?","3","2","6"]},
+{key:["A conditional begins a decision.","Which keyword starts a conditional?","if","for","def"],box:["Evaluate the comparison.","What is 8 >= 8?","True","False","8"],gate:["Choose the fallback branch.","Which block runs when earlier conditions are false?","else","elif","return"]},
+{key:["Loops repeat instructions.","Which loop iterates over a sequence?","for","class","import"],box:["range stops before its end value.","How many values are in range(4)?","4","3","5"],gate:["Leave a loop immediately.","Which keyword exits a loop?","break","continue","pass"]},
+{key:["Functions package reusable instructions.","Which keyword defines a function?","def","func","class"],box:["Functions can send a result back.","Which keyword sends a result to the caller?","return","print","yield"],gate:["Identify the function input name.","In def greet(name), what is name?","parameter","argument","module"]},
+{key:["Modules can be brought into a program.","Which keyword imports a module?","import","open","class"],box:["Objects are initialized when created.","What does __init__ initialize?","an object","a loop","a module"],gate:["Handle a matching exception.","Which keyword handles an exception?","except","try","raise"]},
+{key:["Files are opened before reading or writing.","Which function opens a file?","open()","read()","input()"],box:["JSON has its own standard module.","Which module handles JSON data?","json","math","random"],gate:["Pair risky code with its handler.","Which structure handles errors?","try / except","if / else","for / while"]}
+],
+go:[
+{key:["A Go command program starts in a special function.","Which function is the entry point?","main","start","init"],box:["Print a line to standard output.","Which call adds a newline?","fmt.Println","fmt.Print","print"],gate:["Every Go source file belongs to a package.","Which keyword declares it?","package","import","module"]},
+{key:["Short declaration infers a local variable type.","Which operator does this? ",":=","==","="],box:["A constant cannot be reassigned.","Which keyword declares a constant?","const","var","let"],gate:["Choose the Boolean type.","Which type stores true or false?","bool","string","int"]},
+{key:["The remainder operator helps with integer division.","Which operator gives the remainder?","%","/","*"],box:["Formatted input and output commonly use a package.","Which package is it?","fmt","math","os"],gate:["Comparisons produce a Boolean result.","What type does 7 > 3 produce?","bool","int","string"]},
+{key:["A condition chooses which block runs.","Which keyword begins a conditional?","if","case","switch"],box:["A multi-way decision uses a statement.","Which statement selects among cases?","switch","range","defer"],gate:["Go syntax requires braces around an if block.","Are braces required?","Yes","No","Only sometimes"]},
+{key:["Go uses one keyword for repetition.","Which keyword is used for loops?","for","while","loop"],box:["A range loop can provide an index and value.","What does range provide first?","index","value only","length"],gate:["Exit a loop early.","Which keyword exits the loop?","break","continue","fallthrough"]},
+{key:["Reusable code is declared with a function.","Which keyword declares it?","func","fn","def"],box:["A function can send a result back.","Which keyword returns a value?","return","yield","break"],gate:["Read the function signature.","In func add(a int) int, what is the final int?","return type","parameter","package"]},
+{key:["Key-value data uses a map.","Which Go type stores key-value pairs?","map","slice","array"],box:["A custom grouped record uses named fields.","Which type groups fields?","struct","interface","map"],gate:["A flexible sequence is a slice.","Which type is a flexible view over an array?","slice","array","map"]},
+{key:["A pointer stores an address.","Which symbol dereferences a pointer?","*","&","%"],box:["Go represents no error with a special value.","Which value means no error?","nil","false","zero"],gate:["Check whether a function returned an error.","Which condition checks for an error?","err != nil","err == true","err > 0"]}
+]};
+function showTrial(stage,index,batRef=null){
+ const data=trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
+ pendingTrial={stage,index,batRef};state.open=true;
+ $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"The treasure guardian's lock":stage==="gate"?"The ancient gate's final seal":"Bat attack · Emergency code";
+ $("relicQuestion").textContent=data[0]+" "+data[1];
+ const answers=$("relicAnswers");answers.replaceChildren();
+ data.slice(2).forEach((label,n)=>{const b=document.createElement("button");b.className="primary";b.textContent=label;b.onclick=()=>answerTrial(n);answers.appendChild(b);});
+ $("relicFeedback").textContent="Choose carefully. Every seal tests a different skill.";
+ $("relicRiddle").hidden=false;
+}
+function answerTrial(choice){
+ if(!pendingTrial)return;
+ const {stage,index,batRef}=pendingTrial;
+ if(choice!==0){$("relicFeedback").textContent="Not quite. Re-read the clue and try again.";beep([220,196]);return;}
+ if(stage==="key"){state.keys.add(index);keyItems[index].key.visible=false;keyItems[index].light.visible=false;banner("The coded key is yours","Follow the curved garden trail to the treasure guardian.");beep([660,880,1320]);}
+ else if(stage==="box"){state.boxKeys.add(index);const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-.9;b.lid.position.y=1.25;b.light.visible=false;banner("The guardian's chest is open","Take both seals to the gate.");beep([784,988,1174]);}
+ else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The gate is opening…";beep([392,494,587,784,988]);setTimeout(()=>{const gate=gates[index];if(gate){gate.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=.04;});gate.position.y=-7;} $("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();},850);return;}
+ else if(stage==="bat"&&batRef){batRef.active=false;batRef.group.visible=false;state.batsCleared=(state.batsCleared||0)+1;banner("One bat driven away!","Keep moving — the remaining bats are still guarding the path.");beep([740,520,360]);}
+ pendingTrial=null;$("relicRiddle").hidden=true;state.open=false;
+}
+
 function showRelicRiddle(kind,index){showTrial(kind,index);}
 function answerRelic(choice){answerTrial(choice);}
 $("relicClose").onclick=()=>{pendingTrial=null;$("relicRiddle").hidden=true;state.open=false;};
