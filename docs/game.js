@@ -222,7 +222,7 @@ function buildIsland(i) {
   const keyHalo=add(new THREE.TorusGeometry(1.05,.045,8,32),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.82}),kx,.12,kz);keyHalo.rotation.x=Math.PI/2;
   const keySpark=new THREE.PointLight(0xffd45c,2.2,9);keySpark.position.set(kx,2.2,kz);scene.add(keySpark);
   keyItems.push({ x: kx, z: kz, key, light, halo:keyHalo, spark:keySpark, baseY:key.position.y, baseScale:key.scale.clone() });
-  // A second key is waiting inside a nearby treasure box.
+  // A bonus coin reward is waiting inside the nearby treasure box.
   const bx=-side*6.4, bz=z+13;
   const box=new THREE.Group();
   const base=add(new THREE.BoxGeometry(1.5,.82,1.1),matte(0x8a5429),0,.48,0,box);
@@ -460,7 +460,7 @@ function beginGateUnlock(chapter){
 }
 function submitGateOffer(){
  if($("gatePanel").hidden||$("gateSubmit").disabled)return;const chapter=state.solved;
- if(chapter>=N||state.gatePanelChapter!==chapter||!state.keys.has(chapter)||!state.boxKeys.has(chapter)){ $("gateFeedback").textContent='Collect both golden keys first.';return; }
+ if(chapter>=N||state.gatePanelChapter!==chapter||!state.keys.has(chapter)){return; }
  beginGateUnlock(chapter);
 }
 $("gateSubmit").addEventListener('click',submitGateOffer);
@@ -541,7 +541,7 @@ go:["SKY CITADEL · ADVANCED GO","A loop adds every even number in []int{2,3,4,5
 function showTrial(stage,index,batRef=null){
   const data=stage==="wall"?["Royal logic check.","Which keyword begins a conditional?","if","for","def"]:stage==="sky"?skyTrials[state.language==="go"?"go":"python"]:stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
  pendingTrial={stage,index,batRef};state.open=true;
-  $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"The treasure guardian's lock":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":stage==="wall"?"The royal hall · Hidden wall seal":"Bat attack · Emergency code";
+  $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"Bonus treasure chest":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":stage==="wall"?"The royal hall · Hidden wall seal":"Bat attack · Emergency code";
  $("relicQuestion").textContent=data[0]+" "+data[1];
  const answers=$("relicAnswers");answers.replaceChildren();
  data.slice(2).forEach((label,n)=>{const b=document.createElement("button");b.className="primary";b.textContent=label;b.onclick=()=>answerTrial(n);answers.appendChild(b);});
@@ -552,7 +552,7 @@ function answerTrial(choice){
  if(!pendingTrial)return;
  const {stage,index,batRef}=pendingTrial;
  if(choice!==0){$("relicFeedback").textContent="Uh-oh! Not quite — try again.";wrongSound();return;}
-  if(stage==="key"){state.keys.add(index);keyCollecting.set(index,performance.now());banner("First golden key collected!","The key's golden light is drawn into the royal seal. Follow its trail to the treasure chest.");beep([659,784,988,1318,1568]);}
+  if(stage==="key"){state.keys.add(index);keyCollecting.set(index,performance.now());banner("Golden key collected!","Your key is ready. The nearby treasure chest holds bonus coins.");beep([659,784,988,1318,1568]);}
   else if(stage==="box"){state.boxKeys.add(index);state.coins+=10;$("coins").textContent=state.coins;saveLocalProgress();const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-.9;b.lid.position.y=1.25;b.group.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshStandardMaterial({color:0xffc928,metalness:.86,roughness:.2,emissive:0x6b3c00,emissiveIntensity:.28});});b.light.visible=false;b.halo.visible=false;b.spark.visible=false;banner("Treasure chest opened!","You found 10 bonus coins. 🪙");beep([659,784,988,1318,1568]);}}
  else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The royal gates are swinging open…";beep([659,784,988,1318,1568]);const lock=gateLocks[index];if(lock)lock.visible=false;/* Keep the gate at ground level: the frame loop swings both leaves outward. */$("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();return;}
  else if(stage==="bat"&&batRef){batRef.active=false;batRef.group.visible=false;state.batsCleared=(state.batsCleared||0)+1;banner("One bat driven away!","Keep moving — the remaining bats are still guarding the path.");beep([740,520,360]);}
@@ -685,13 +685,13 @@ function check() {
     wrongSound();return;
   }
   $("msg").textContent = "Correct! The output is " + Number(answer) + ".";
-  if(state.learning){$("chain").replaceChildren(button("Continue", advance));}else{state.codeKeys.add(i);beep([659,784,988,1318]);$("msg").textContent="Code accepted! Return to the gate and submit both keys."; $("chain").replaceChildren(button("Return to the gate", closePuzzle));}
+  if(state.learning){$("chain").replaceChildren(button("Continue", advance));}else{state.codeKeys.add(i);beep([659,784,988,1318]);$("msg").textContent="Code accepted! Return to the gate and submit your golden key."; $("chain").replaceChildren(button("Return to the gate", closePuzzle));}
 }
 
 function showInteraction(kind){
  pendingInteraction=kind;state.open=true;
  $("interactionTitle").textContent=kind==="first"?"Golden Key":"Treasure Box";
- $("interactionText").textContent=kind==="first"?"You found the golden key! Press A to accept it.":"The box is open. A second golden key is inside. Press A to collect it.";
+ $("interactionText").textContent=kind==="first"?"You found the golden key! Press A to accept it.":"A little bonus treasure is inside. Press A to collect 10 coins.";
  $("interactionPanel").hidden=false;
 }
 const PROGRESS_KEY="odyssey-progress-v1";
