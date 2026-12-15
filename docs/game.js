@@ -8,7 +8,7 @@ const gateZ = i => -GAP*(i+1);
 const END = gateZ(N-1) - 30;   // great hall
 const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0, health: 3, invulnerableUntil: 0, hurtUntil: 0,
   keys: new Set(), boxKeys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, learning:false, challenge:false, challengeLevel:"beginner", hintActive:false };
-const cam = { x: 0, z: 6, yaw: 0, pitch: -0.04 };
+const cam = { x: 0, y: 2.3, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
 
 const renderer = new THREE.WebGLRenderer({ canvas: $("view"), antialias: true });
@@ -301,7 +301,7 @@ function buildHall() {
   }
 
   // A separate floating Sky Citadel is the post-treasure bonus realm.
-  const sky=new THREE.Group();scene.add(sky);goRealmDecor.push(sky);
+  const sky=new THREE.Group();scene.add(sky);
   const skyRock=new THREE.Mesh(new THREE.ConeGeometry(9.5,8,9),new THREE.MeshStandardMaterial({color:0x554d4d,roughness:1}));
   skyRock.position.set(28,3.2,END-38);skyRock.rotation.x=Math.PI;sky.add(skyRock);
   const skyTop=new THREE.Mesh(new THREE.CylinderGeometry(9.2,9.5,1.15,12),new THREE.MeshStandardMaterial({color:0x647a55,roughness:1}));
@@ -567,10 +567,10 @@ python:["SKY CITADEL · ADVANCED PYTHON","A function adds every even number in [
 go:["SKY CITADEL · ADVANCED GO","A loop adds every even number in []int{2,3,4,5}. What is the total?","6","9","14"]
 };
 function showTrial(stage,index,batRef=null){
- const data=stage==="sky"?skyTrials[state.language==="go"?"go":"python"].slice(1):stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
+ const data=stage==="sky"?skyTrials[state.language==="go"?"go":"python"]:stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
  pendingTrial={stage,index,batRef};state.open=true;
  $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"The treasure guardian's lock":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":stage==="sky"?"Sky Citadel · Final trial":"Bat attack · Emergency code";
- $("relicQuestion").textContent=stage==="sky"?data[0]+" "+data[1]:data[0]+" "+data[1];
+ $("relicQuestion").textContent=data[0]+" "+data[1];
  const answers=$("relicAnswers");answers.replaceChildren();
  data.slice(2).forEach((label,n)=>{const b=document.createElement("button");b.className="primary";b.textContent=label;b.onclick=()=>answerTrial(n);answers.appendChild(b);});
  $("relicFeedback").textContent="Choose carefully. Every seal tests a different skill.";
@@ -611,7 +611,7 @@ function collect() {
   }
   if (!state.won && state.solved === N && near(0, END-38, 3)) {
     state.won = true; if(!state.learning) state.coins += 100; beep([523,659,784,1047,1319]);
-    if(state.learning){$("win").querySelector("h2").textContent="Learning path complete";$("win").querySelectorAll("p")[0].textContent="YOU MASTERED THE WORLD BEYOND";$("win").querySelectorAll("p")[1].textContent="You explored the ${state.language.toUpperCase()} learning path and completed its programming challenges.";$("winGoldLine").hidden=true;}else{$("win").querySelector("h2").textContent="The World Beyond is yours";$("winGoldLine").hidden=false;}
+    if(state.learning){$("win").querySelector("h2").textContent="Learning path complete";$("win").querySelectorAll("p")[0].textContent="YOU MASTERED THE WORLD BEYOND";$("win").querySelectorAll("p")[1].textContent="You explored the ${state.language.toUpperCase()} learning path and completed its programming challenges.";$("winGoldLine").hidden=true;$("skyJourney").hidden=true;}else{$("win").querySelector("h2").textContent="The World Beyond is yours";$("winGoldLine").hidden=false;$("skyJourney").hidden=false;}
     $("score").textContent = state.coins; $("win").hidden = false; state.open = true;
     if (treasureGlow) treasureGlow.intensity = 5.5;
     banner(state.learning ? "Learning path complete" : "The final treasure is yours", state.learning ? `You completed the ${state.language.toUpperCase()} programming path.` : "You completed all eight challenge realms.");
@@ -719,7 +719,7 @@ function showInteraction(kind){
  $("interactionPanel").hidden=false;
 }
 function start() {
-  cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
+  cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
   keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&!state.boxKeys.has(i);b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=false;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
   if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
@@ -785,6 +785,7 @@ $("toChallenge").onclick = () => {
 $("close").onclick = closePuzzle;
 $("hintBtn").onclick = () => $("msg").textContent = CHAMBERS[state.solved].hint;
 
+$("skyJourney").onclick=()=>{ $("win").hidden=true;state.won=false;state.open=false;cam.x=28;cam.y=9.35;cam.z=END-38;showTrial("sky",0); };
 $("again").onclick = () => location.reload();
 $("slotOne").onclick=()=>submitGateKey("hidden"); $("slotTwo").onclick=()=>submitGateKey("box");
 $("gateClose").onclick=()=>{$("gatePanel").hidden=true;state.open=false;};
@@ -831,7 +832,7 @@ function frame(t) {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)); renderer.setSize(w, h, false);
     camera.aspect = w/h; camera.updateProjectionMatrix();
   }
-  camera.position.set(cam.x, 2.3, cam.z);
+  camera.position.set(cam.x, cam.y||2.3, cam.z);
   camera.rotation.set(cam.pitch, -cam.yaw, 0);
   sky.position.copy(camera.position); stars.position.set(cam.x, 0, cam.z);
   moon.position.set(cam.x-110, 110, cam.z-300);
