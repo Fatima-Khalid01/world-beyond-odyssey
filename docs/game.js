@@ -501,8 +501,7 @@ function startLearning(language){
   learningScrolls.forEach(s=>{s.found=false;s.group.visible=true;});
   start(); banner(language==="python"?"Welcome to the Emerald Grove":"Welcome to the Pink Palace",`Your ${language.toUpperCase()} journey begins. Find the glowing scrolls.`);
 }
-$("pythonStart").onclick=()=>startLearning("python");
-$("goStart").onclick=()=>startLearning("go");
+// Learning buttons are handled by the immersive Learning Atelier in index.html.
 let pendingChallengeLanguage="python";
 function chooseChallenge(language){pendingChallengeLanguage=language;$("difficulty").hidden=false;}
 $("pythonChallenge").onclick=()=>chooseChallenge("python");
