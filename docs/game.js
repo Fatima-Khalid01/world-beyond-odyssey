@@ -11,7 +11,9 @@ const state = { language: "go", address: "", solved: 0, open: false, playing: fa
 const cam = { x: 0, y: 2.3, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
 
-const renderer = new THREE.WebGLRenderer({ canvas: $("view"), antialias: true });
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:true});}
+catch(error){const loading=$("loading");if(loading)loading.textContent="WebGL could not start on this browser or device. Try updating your browser or using a device with WebGL support.";throw error;}
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
@@ -587,7 +589,7 @@ function hud() {
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
   $("tip").textContent = !state.playing || state.open ? ""
-    : state.won ? "You claimed the treasure. Well done!" : state.learning && state.solved < N && !state.learned.has(state.solved) ? "Find the glowing parchment on this island and study its lesson." : state.solved === N ? (state.learning ? `You completed the ${state.language.toUpperCase()} path. Open the final hall.` : "Open the golden chest in the great hall.")
+    : state.won ? "You claimed the treasure. Well done!" : state.learning && state.solved < N && !state.learned.has(state.solved) ? "Find the glowing parchment on this island and study its lesson." : state.solved === N ? (state.learning ? `You completed the ${state.language.toUpperCase()} path. Open the final hall.` : "Follow the flower-lined path to the royal treasure.")
     : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Find the lesson and study "+CHAMBERS[state.solved].name : "Find this island’s glowing lesson scroll.") : (state.keys.has(state.solved) && state.boxKeys.has(state.solved) ? (state.codeKeys.has(state.solved)?"Both keys found — return to the gate and solve its code riddle.":"Return to the gate to solve its code riddle.") : state.keys.has(state.solved) ? "Find the hidden treasure box. Its golden shimmer is very faint." : "Find the first golden key in this realm."))
     : state.keys.has(state.solved) && state.boxKeys.has(state.solved) ? "Return to the gate and solve its code riddle." : state.keys.has(state.solved) ? "Find the hidden treasure box for your second key." : "Find the first golden key in this realm.";
 }
