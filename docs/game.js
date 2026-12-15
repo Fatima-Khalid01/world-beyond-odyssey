@@ -529,7 +529,7 @@ const trialBank={
 python:[
 {key:["Variables store values.","Which line assigns 12 to coins?","coins = 12","coins == 12","12 = coins"],box:["Follow the assignment steps.","What is total after total = 4 + 3?","7","4","3"],gate:["Check the built-in type name.","What is type(12).__name__?","int","str","bool"]},
 {key:["Strings represent text.","Which value is a string?","\"river\"","42","False"],box:["Lists use zero-based indexes.","What is tools[0] for ['map','key']?","map","key","0"],gate:["Evaluate the Boolean expression.","What is 5 > 2?","True","False","5"]},
-{key:["One collection stores only unique values.","Which collection removes duplicates?","set","list","tuple"],box:["Read the value by its dictionary key.","What is hero['name'] if hero={'name':'Mira'}?","Mira","name","hero"],gate:["Count the list elements.","What does len([2,4,6]) return?","3","2","6"]},
+{key:["A list keeps items in order.","Which expression reads the first item of items = ['map', 'key']?","items[0]","items[1]","items[2]"],box:["A list can contain several values.","What is len([4, 8, 12])?","3","2","4"],gate:["List indexes begin at zero.","What does ['red', 'gold'][1] return?","gold","red","1"]},
 {key:["A conditional begins a decision.","Which keyword starts a conditional?","if","for","def"],box:["Evaluate the comparison.","What is 8 >= 8?","True","False","8"],gate:["Choose the fallback branch.","Which block runs when earlier conditions are false?","else","elif","return"]},
 {key:["Loops repeat instructions.","Which loop iterates over a sequence?","for","class","import"],box:["range stops before its end value.","How many values are in range(4)?","4","3","5"],gate:["Leave a loop immediately.","Which keyword exits a loop?","break","continue","pass"]},
 {key:["Functions package reusable instructions.","Which keyword defines a function?","def","func","class"],box:["Functions can send a result back.","Which keyword sends a result to the caller?","return","print","yield"],gate:["Identify the function input name.","In def greet(name), what is name?","parameter","argument","module"]},
@@ -586,7 +586,7 @@ function answerTrial(choice){
  const {stage,index,batRef}=pendingTrial;
  if(choice!==0){$("relicFeedback").textContent="Not quite. Re-read the clue and try again.";beep([220,196]);return;}
   if(stage==="key"){state.keys.add(index);const k=keyItems[index];k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;banner("Golden key accepted!","A new seal has been added to your collection.");beep([784,988,1318,1760]);}
- else if(stage==="box"){state.boxKeys.add(index);const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-.9;b.lid.position.y=1.25;b.light.visible=false;banner("The guardian's chest is open","Take both seals to the gate.");beep([784,988,1174]);}
+  else if(stage==="box"){state.boxKeys.add(index);const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-.9;b.lid.position.y=1.25;b.light.visible=false;b.halo.visible=false;b.spark.visible=false;banner("Treasure chest opened!","The second golden seal is yours.");beep([659,784,988,1318,1568]);}
  else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The gate is opening…";beep([392,494,587,784,988]);setTimeout(()=>{const gate=gates[index];if(gate){gate.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=.04;});gate.position.y=-7;} $("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();},850);return;}
  else if(stage==="bat"&&batRef){batRef.active=false;batRef.group.visible=false;state.batsCleared=(state.batsCleared||0)+1;banner("One bat driven away!","Keep moving — the remaining bats are still guarding the path.");beep([740,520,360]);}
   else if(stage==="wheel"){const wheel=hazardWheels.find(h=>h.chapter===index);if(wheel){wheel.cleared=true;wheel.rig.visible=false;}banner("Iron wheel disabled!","You are exactly where you were. Keep walking towards the key.");beep([784,988,1318,1760]);}
@@ -615,7 +615,7 @@ function collect() {
     state.seen.add(island);
     banner(`Chapter ${island+1}: ${CHAMBERS[island].name}`, state.learning ? "Find the glowing lesson scroll." : "Explore carefully. Press H if you need a clue to the hidden key.");
   }
-   if(state.solved===N&&!state.wallTrialDone&&!state.learning&&cam.z<=END+19&&cam.z>=END-2){showTrial("wall",0);return;}
+   if(state.solved===N&&!state.wallTrialDone&&!state.learning&&cam.z<=END+24&&cam.z>=END+14){showTrial("wall",0);return;}
   if (!state.won && state.solved === N && near(0, END-38, 3)) {
     state.won = true; if(!state.learning) state.coins += 100; beep([523,659,784,1047,1319]);
     if(state.learning){$("win").querySelector("h2").textContent="Learning path complete";$("win").querySelectorAll("p")[0].textContent="YOU MASTERED THE WORLD BEYOND";$("win").querySelectorAll("p")[1].textContent="You explored the ${state.language.toUpperCase()} learning path and completed its programming challenges.";$("winGoldLine").hidden=true;$("skyJourney").hidden=true;}else{$("win").querySelector("h2").textContent="The World Beyond is yours";$("winGoldLine").hidden=false;$("skyJourney").hidden=true;}
