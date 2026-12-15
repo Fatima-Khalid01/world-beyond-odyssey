@@ -482,7 +482,8 @@ function setRealm(language){
  realmPaletteMeshes.forEach(({mesh,original})=>mesh.material.color.set(original));
  terrainMeshes.forEach(m=>m.visible=language==="python");
  pathMeshes.forEach(m=>m.visible=language==="python");
- goCourtyard.forEach(m=>m.visible=language==="go");\n goHideObjects.forEach(o=>o.visible=language==="python");
+ goCourtyard.forEach(m=>m.visible=language==="go");
+ goHideObjects.forEach(o=>o.visible=language==="python");
  scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){
    if(!o.userData.realmBaseColor)o.userData.realmBaseColor=o.material.color.clone();
    const hsl={h:0,s:0,l:0};o.userData.realmBaseColor.getHSL(hsl);
