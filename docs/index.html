@@ -71,7 +71,7 @@
  .adventure-card button{background:linear-gradient(100deg,#e8c77e,#c58a58)!important;color:#24172c!important;border:0!important;font-weight:700!important}
  #learnFirst{background:linear-gradient(100deg,#d7b36d,#a875c9);color:#21152a;border:0;font-weight:700}
  #guest{background:linear-gradient(100deg,#637edc,#9566ce);border:0;font-weight:700}
- #gatePanel{text-align:center;border-color:#f4d17a88;background:radial-gradient(ellipse at 50% 0%,#66502e,#211936 60%,#0b0920)} .gate-slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0} .gate-slots button{min-height:90px;border:1px solid #e8c77e88;background:linear-gradient(145deg,#d8ae5a25,#ffffff0a);font-weight:700} .gate-slots button:disabled{opacity:.55} @media(max-width:560px){.gate-slots{grid-template-columns:1fr}}
+ #gateOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0} #gateOptions button{min-height:54px;border:1px solid #e8c77e88;background:linear-gradient(145deg,#d8ae5a25,#ffffff0a);font-weight:700} #gatePanel{text-align:center;border-color:#f4d17a88;background:radial-gradient(ellipse at 50% 0%,#66502e,#211936 60%,#0b0920)} .gate-slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0} .gate-slots button{min-height:90px;border:1px solid #e8c77e88;background:linear-gradient(145deg,#d8ae5a25,#ffffff0a);font-weight:700} .gate-slots button:disabled{opacity:.55} @media(max-width:560px){.gate-slots{grid-template-columns:1fr}}
  #academyWorld{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
  #academyWorld button{flex:1;min-width:150px;margin:0;padding:12px;background:#ffffff0d;border:1px solid #ffffff25}
  #academyWorld button.active{background:linear-gradient(120deg,#8a68c9,#5b4d91);border-color:#f1d18a;box-shadow:0 0 18px #c9a7ff35}
@@ -226,7 +226,7 @@
 </div>
 
 <div id="relicRiddle" class="panel" hidden><div class="lesson-kicker">ROYAL SECRET · CODE TRIAL</div><h2 id="relicTitle">A hidden discovery</h2><p id="relicQuestion"></p><div id="relicAnswers" class="academy-grid"></div><p id="relicFeedback" aria-live="polite"></p><button id="relicClose" class="quiet">Leave it for now</button></div>
-<div id="gatePanel" class="panel" hidden><h2>Ancient Gate</h2><p>Two seals are needed to open this passage.</p><div class="gate-slots"><button id="slotOne">✧ Submit golden key</button><button id="slotTwo">✧ Submit box key</button></div><p id="gateFeedback"></p><button id="gateClose" class="quiet">Back to world</button></div>
+<div id="gatePanel" class="panel" hidden><div class="lesson-kicker">TWIN SEAL GATE · CODE TRIAL</div><h2>Ancient Gate</h2><p>Each key finds its own lock. Both keys are inserted automatically when you reach the gate.</p><div class="gate-slots"><button id="slotOne" disabled>🔒 First lock</button><button id="slotTwo" disabled>🔒 Second lock</button></div><h3 id="gateQuestion"></h3><div id="gateOptions" class="academy-grid"></div><p id="gateFeedback" aria-live="polite"></p><button id="gateClose" class="quiet">Back to world</button></div>
 
 <div id="puzzle" class="panel" hidden>
  <div class="lesson-kicker">REALM CHALLENGE · <span id="stageLabel">LEARN</span></div>
