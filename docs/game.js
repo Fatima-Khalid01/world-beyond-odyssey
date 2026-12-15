@@ -159,31 +159,28 @@ function buildIsland(i) {
   // Two genuinely different realm sets are built once, then toggled by the selected path.
   const grove = new THREE.Group(); grove.visible = false; scene.add(grove); pythonRealmDecor.push(grove);
   const palace = new THREE.Group(); palace.visible = false; scene.add(palace); goRealmDecor.push(palace);
-  // Go's setting is a continuous royal estate, not a chain of floating islands.
-  const courtyard=add(new THREE.BoxGeometry(23,.55,26),matte(0xd7cbb1),0,-.65,mid,palace); courtyard.receiveShadow=true;goCourtyard.push(courtyard);
-  const lawn=add(new THREE.BoxGeometry(17,.12,20),matte(0x557b54),0,-.28,mid,palace);goCourtyard.push(lawn);
-  const trim=add(new THREE.BoxGeometry(18,.16,24),matte(0xc6a45e),0,-.18,mid,palace);goCourtyard.push(trim);
-  for(let k=0;k<7;k++){
-    const side=k%2?1:-1, px=side*(5.8+(k%3)*1.1), pz=z+4+k*3.1;
-    place(k%2?"tree_single_A":"tree_single_B",px,0,pz,4.5+(k%3),k*.7,grove);
-    const orb=add(new THREE.IcosahedronGeometry(.32,1),glow(0x8dffc4),px,2.4,pz,grove); spin.push(orb);
-    // Open landscaped court: no reused castle prefabs, wooden props or pillar plinths.
-    const hedge=add(new THREE.BoxGeometry(2.2,.65,.9),matte(0x426b4a),-side*7.4,.32,z+5+k*3.3,palace);
-    hedge.rotation.y=side*.12;
-    // Rose-garden beds and crystal arches make the Go realm a distinct palace landscape.
-    const bed=add(new THREE.CylinderGeometry(1.15,1.35,.42,12),matte(0x426b4a),side*7.2,.22,z+12+k*1.1,palace);
-    for(let petal=0;petal<5;petal++){
-      const angle=petal*Math.PI*2/5;
-      const rose=add(new THREE.SphereGeometry(.32,8,6),glow(0xe9c45d),side*7.2+Math.cos(angle)*.55,.9,z+12+k*1.1+Math.sin(angle)*.55,palace);
-      rose.scale.set(1,.65,1);
-    }
-    if(k%2===0){
-      const arch=add(new THREE.TorusGeometry(2.2,.22,8,24,Math.PI),matte(0xd8c59b),side*7.2,2.5,z+9+k*2.5,palace);
-      arch.rotation.z=Math.PI;
-    }
+  // Go realm: imported GLTF environment models only; no decorative primitive shapes.
+  const estate=new THREE.Group();estate.visible=false;scene.add(estate);goRealmDecor.push(estate);
+  const grandPalace=place("building_castle_red",0,0,mid+13,20,0,estate);
+  grandPalace.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  place("building_tower_A_red",-10,0,mid+5,10,0,estate);
+  place("building_tower_B_blue",10,0,mid+5,10,0,estate);
+  place("building_church_blue",0,0,mid-7,8,Math.PI,estate);
+  for(let n=0;n<8;n++){
+    const side=n%2===0?-1:1, px=side*(9.5+(n%3)*1.5), pz=mid-10+n*3.5;
+    place(n%3===0?"trees_A_medium":"tree_single_A",px,0,pz,4.5+(n%2),n*.37,estate);
   }
-  const fountain=add(new THREE.CylinderGeometry(1.2,1.5,.5,16),matte(0xd9c9a2),0,.25,z+18,palace);
-  add(new THREE.CylinderGeometry(.55,.72,.32,12),glow(0xd7b65c),0,.62,z+18,palace);
+  for(let n=0;n<5;n++){
+    const side=n%2===0?-1:1;
+    place(n%2===0?"rock_single_A":"rock_single_C",side*(12.5+(n%2)),0,mid-8+n*5,1.8,0,estate);
+  }
+  for(let n=0;n<4;n++){
+    const zoff=mid-11+n*7;
+    place("wall",-13,0,zoff,3,Math.PI/2,estate);
+    place("wall",13,0,zoff,3,Math.PI/2,estate);
+  }
+  const estateGround=add(new THREE.PlaneGeometry(30,34),matte(0x777b68),0,-.12,mid,estate);
+  estateGround.rotation.x=-Math.PI/2;estateGround.receiveShadow=true;goCourtyard.push(estateGround);
 }
 
 function buildHall() {                     // the great hall behind the last gate
@@ -257,8 +254,7 @@ function buildLearningScrolls(){
 function buildWorld() {
   island(0, 0, 6, 9, 10, 0x4f8f6a);
   // A continuous ground-level royal estate for Go replaces every floating island.
-  const royalGround=add(new THREE.BoxGeometry(24,.8,Math.abs(END)+52),matte(0xd8cfb8),0,-.72,(6+END)/2,scene);
-  royalGround.receiveShadow=true;goCourtyard.push(royalGround);
+  const royalGround=add(new THREE.PlaneGeometry(30,Math.abs(END)+52),matte(0x777b68),0,-.12,(6+END)/2,scene);royalGround.rotation.x=-Math.PI/2;royalGround.receiveShadow=true;goCourtyard.push(royalGround);
   const royalWalk=add(new THREE.BoxGeometry(5,.16,Math.abs(END)+42),matte(0xb9a77d),0,-.2,(6+END)/2,scene);
   royalWalk.receiveShadow=true;goCourtyard.push(royalWalk);
   for(const x of [-9,9]){
@@ -330,7 +326,7 @@ function move(dt) {
     if (d < or && d > 0) { x = ox + dx/d*or; z = oz + dz/d*or; }
   }
   const limit = state.solved < N ? gateZ(state.solved)+1.6 : END-7;
-  const wide = z < END+14 ? 9.2 : 10.6;
+  const wide = state.language==="go" ? 13.2 : (z < END+14 ? 9.2 : 10.6);
   cam.x = Math.max(-wide, Math.min(wide, x));
   cam.z = Math.max(limit, Math.min(11, z));
   if (state.solved < N && cam.z - gateZ(state.solved) < 2.5) cam.x = Math.max(-3, Math.min(3, cam.x));
