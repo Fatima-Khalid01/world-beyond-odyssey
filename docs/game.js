@@ -286,7 +286,7 @@ function move(dt) {
 
 const near = (x, z, d) => Math.hypot(cam.x-x, cam.z-z) < d;
 const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 4.2;
-const hasKey = () => state.keys.has(state.solved);
+const hasKey = (i = state.solved) => state.keys.has(i);
 
 function collect() {
   learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner('Paper accepted · '+LEARNING_PATH[state.language || 'go'][s.index].label,'Your lesson is ready. Study it before the gate challenge.');openPuzzle();}});
@@ -327,16 +327,7 @@ function hud() {
     : hasKey() ? "Walk to the gate." : "Find the key: follow the golden light.";
 }
 
-function openBook() {                       // chapters already unlocked
-  const list = $("chapters"); list.textContent = "";
-  CHAMBERS.forEach((ch, i) => {
-    if (i > state.solved) return;
-    const h = document.createElement("h3"); h.textContent = `${i+1}. ${ch.name}` + (i < state.solved ? " ✓" : "");
-    const p = document.createElement("p"); p.textContent = ch.lesson; list.append(h, p);
-  });
-  state.open = true; $("book").hidden = false;
-}
-const closeBook = () => { $("book").hidden = true; state.open = false; };
+
 // Deterministic local puzzle numbers for offline practice.
 function params(chamber, address) {
   let h = 0;
@@ -434,8 +425,12 @@ addEventListener("keydown", e => {
   if (state.open) { if (e.code === "Enter" && !$("puzzle").hidden) check(); return; }
   keys[e.code] = true;
   if (!state.playing) return;
-  if (e.code === "KeyB") openBook();
-  if (e.code === "KeyE" && nearGate() && (state.learning ? state.learned.has(state.solved) : hasKey())) { e.preventDefault(); openPuzzle(); }
+  if (e.code === "KeyE" && nearGate()) {
+    e.preventDefault();
+    if(state.learning){if(state.learned.has(state.solved))openPuzzle();}
+    else if(hasKey() && state.codeKeys.has(state.solved))showGatePanel();
+    else if(hasKey())openPuzzle();
+  }
 });
 addEventListener("keyup", e => keys[e.code] = false);
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
