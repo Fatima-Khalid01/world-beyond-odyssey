@@ -75,6 +75,7 @@ async function loadModels() {
 }
 // Place a model so that it is `height` units tall and stands on y.
 function place(name, x, y, z, height, rot = 0, parent = scene) {
+  if(name==="pillar_decorated"){const empty=new THREE.Group();parent.add(empty);return empty;}
   const g = models[name].clone(true);
   const box = new THREE.Box3().setFromObject(models[name]);
   const s = height / Math.max(0.001, box.max.y - box.min.y);
@@ -82,13 +83,13 @@ function place(name, x, y, z, height, rot = 0, parent = scene) {
   parent.add(g); return g;
 }
 const solids = [];                        // round colliders: [x, z, radius]
-const realmPaletteMeshes = [];
+const realmPaletteMeshes = [], terrainMeshes = [], pathMeshes = [], goCourtyard = [];
 const prop = (name, x, z, h, rot, r = 0.8) => { solids.push([x, z, r]); return place(name, x, 0, z, h, rot); };
 
 function island(x, y, z, r, depth, top) {
   const t = add(new THREE.CylinderGeometry(r, r*0.96, 0.8, 14), matte(top), x, y-0.4, z); t.receiveShadow = true;
   const cone=add(new THREE.ConeGeometry(r*0.96, depth, 11), matte(0x55406a), x, y-0.8-depth/2, z);cone.rotation.x=Math.PI;
-  realmPaletteMeshes.push({mesh:t,original:top},{mesh:cone,original:0x55406a});
+  realmPaletteMeshes.push({mesh:t,original:top},{mesh:cone,original:0x55406a}); terrainMeshes.push(t,cone);
 }
 function beam(x, z, c, h = 9) {
   return add(new THREE.CylinderGeometry(0.22, 0.38, h, 12, 1, true), new THREE.MeshBasicMaterial(
@@ -104,7 +105,7 @@ function buildIsland(i) {
   island(0, 0, mid, 12.6, 13, GROUND[i]);
   for (let k = 0; k < 13; k++) {                                   // stone path
     const t = add(new THREE.BoxGeometry(3.6, 0.12, 1.6), matte(k%2 ? 0xb9aeb8 : 0xa79cae), 0, 0.03, z + 1 + k*2);
-    t.receiveShadow = true;
+    t.receiveShadow = true; pathMeshes.push(t);
   }
   for (const x of [-4.4, 4.4]) {                                   // gate towers and barrier
     prop(i%2 ? "building_tower_A_red" : "building_tower_A_blue", x*1.12, z, 8, 0, 1.6);
@@ -131,7 +132,7 @@ function buildIsland(i) {
   const lid=add(new THREE.BoxGeometry(1.58,.42,1.16),matte(0xe2b34f),0,1.08,0,box);
   const band=add(new THREE.BoxGeometry(.18,1.25,1.2),matte(0xffd66e),0,.72,0,box);
   box.position.set(bx,0,bz); scene.add(box);
-  const boxGlow=beam(bx,bz,0xffd45c,4);
+  const boxGlow=beam(bx,bz,0xffd45c,1.35); boxGlow.material.opacity=0.055;
   keyBoxes.push({x:bx,z:bz,group:box,lid,light:boxGlow,opened:false});
 
   for (let k = 0; k < 5; k++) {                                    // coins
@@ -158,30 +159,34 @@ function buildIsland(i) {
   // Two genuinely different realm sets are built once, then toggled by the selected path.
   const grove = new THREE.Group(); grove.visible = false; scene.add(grove); pythonRealmDecor.push(grove);
   const palace = new THREE.Group(); palace.visible = false; scene.add(palace); goRealmDecor.push(palace);
+  // Go's setting is a continuous royal estate, not a chain of floating islands.
+  const courtyard=add(new THREE.BoxGeometry(23,.55,26),matte(0xd7cbb1),0,-.65,mid,palace); courtyard.receiveShadow=true;goCourtyard.push(courtyard);
+  const lawn=add(new THREE.BoxGeometry(17,.12,20),matte(0x557b54),0,-.28,mid,palace);goCourtyard.push(lawn);
+  const trim=add(new THREE.BoxGeometry(18,.16,24),matte(0xc6a45e),0,-.18,mid,palace);goCourtyard.push(trim);
   for(let k=0;k<7;k++){
     const side=k%2?1:-1, px=side*(5.8+(k%3)*1.1), pz=z+4+k*3.1;
     place(k%2?"tree_single_A":"tree_single_B",px,0,pz,4.5+(k%3),k*.7,grove);
     const orb=add(new THREE.IcosahedronGeometry(.32,1),glow(0x8dffc4),px,2.4,pz,grove); spin.push(orb);
-    const castle=place(k%3===0?"building_tower_A_blue":"building_castle_blue",side*7.6,0,z+7+k*4.2,k%3===0?7.5:5.2,side*.08,palace);
-    castle.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();if(o.material.color)o.material.color.set(0xf2a2d0);}});
-    const pillar=place("pillar_decorated",-side*5.8,0,z+6+k*3.4,3.4,0,palace);
-    pillar.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();if(o.material.color)o.material.color.set(0xffd4e9);}});
+    const castle=place(k%3===0?"building_tower_A_blue":"building_castle_blue",side*7.6,0,z+7+k*4.2,k%3===0?8.5:7.2,side*.08,palace);
+    castle.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();if(o.material.color)o.material.color.set(0xe4d9c2);}});
+    const columnBase=add(new THREE.CylinderGeometry(.65,.82,.65,10),matte(0xc7a65c),-side*5.8,.32,z+6+k*3.4,palace);
+    const statue=add(new THREE.OctahedronGeometry(.62),glow(0xe8d7a7),-side*5.8,1.35,z+6+k*3.4,palace);
     const hedge=add(new THREE.BoxGeometry(1.8,1.15,.7),matte(0xb86e9a),-side*7.4,.55,z+5+k*3.3, palace);
     hedge.rotation.y=side*.12;
     // Rose-garden beds and crystal arches make the Go realm a distinct palace landscape.
-    const bed=add(new THREE.CylinderGeometry(1.15,1.35,.42,12),matte(0x9d557e),side*7.2,.22,z+12+k*1.1,palace);
+    const bed=add(new THREE.CylinderGeometry(1.15,1.35,.42,12),matte(0x426b4a),side*7.2,.22,z+12+k*1.1,palace);
     for(let petal=0;petal<5;petal++){
       const angle=petal*Math.PI*2/5;
-      const rose=add(new THREE.SphereGeometry(.32,8,6),glow(0xffb7dc),side*7.2+Math.cos(angle)*.55,.9,z+12+k*1.1+Math.sin(angle)*.55,palace);
+      const rose=add(new THREE.SphereGeometry(.32,8,6),glow(0xe9c45d),side*7.2+Math.cos(angle)*.55,.9,z+12+k*1.1+Math.sin(angle)*.55,palace);
       rose.scale.set(1,.65,1);
     }
     if(k%2===0){
-      const arch=add(new THREE.TorusGeometry(2.2,.22,8,24,Math.PI),matte(0xffc8e5),side*7.2,2.5,z+9+k*2.5,palace);
+      const arch=add(new THREE.TorusGeometry(2.2,.22,8,24,Math.PI),matte(0xd8c59b),side*7.2,2.5,z+9+k*2.5,palace);
       arch.rotation.z=Math.PI;
     }
   }
-  const fountain=add(new THREE.CylinderGeometry(1.2,1.5,.5,16),matte(0xf0a8cf),0,.25,z+18,palace);
-  add(new THREE.CylinderGeometry(.28,.28,2.2,12),glow(0xffd2e8),0,1.45,z+18,palace);
+  const fountain=add(new THREE.CylinderGeometry(1.2,1.5,.5,16),matte(0xd9c9a2),0,.25,z+18,palace);
+  add(new THREE.CylinderGeometry(.55,.72,.32,12),glow(0xd7b65c),0,.62,z+18,palace);
 }
 
 function buildHall() {                     // the great hall behind the last gate
@@ -330,14 +335,15 @@ const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 4.2;
 const hasKey = (i = state.solved) => state.keys.has(i);
 
 function collect() {
-  learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner('Paper accepted · '+LEARNING_PATH[state.language || 'go'][s.index].label,'Your lesson is ready. Study it before the gate challenge.');openPuzzle();}});
-  if (!state.learning && pendingInteraction===null) {
-    if(!state.keys.has(state.solved)){
-      const k=keyItems[state.solved];
-      if(k&&near(k.x,k.z,2.3)){ $("tip").textContent="Press E to pick up the golden key."; }
-    } else if(!state.boxKeys.has(state.solved)){
-      const b=keyBoxes[state.solved];
-      if(b&&near(b.x,b.z,2.8)){ $("tip").textContent="Press E to open the treasure box."; }
+  learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner("A new lesson awaits",LEARNING_PATH[state.language || "python"][s.index].label+" · Your lesson is ready.");openPuzzle();}});
+  if (!state.learning && !state.challenge && state.solved<N) {
+    const i=state.solved,k=keyItems[i],b=keyBoxes[i];
+    if(!state.keys.has(i)&&k&&near(k.x,k.z,2.3)){
+      state.keys.add(i);k.key.visible=false;k.light.visible=false;beep([660,880,1320]);
+      banner("A little golden discovery!","Lovely! Your next key is tucked away nearby. Follow the quiet golden glimmer.");
+    }else if(state.keys.has(i)&&!state.boxKeys.has(i)&&b&&near(b.x,b.z,2.0)){
+      b.opened=true;b.lid.rotation.x=-0.9;b.lid.position.y=1.25;b.light.visible=false;
+      state.boxKeys.add(i);beep([784,988,1174]);banner("You found the hidden treasure!","Both keys are yours. Head back to the royal gate and solve its code riddle.");
     }
   }
   if (!state.learning) coins.forEach(c => {
@@ -367,8 +373,8 @@ function hud() {
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
   $("tip").textContent = !state.playing || state.open ? ""
     : state.won ? "You claimed the treasure. Well done!" : state.learning && state.solved < N && !state.learned.has(state.solved) ? "Find the glowing parchment on this island and study its lesson." : state.solved === N ? (state.learning ? `You completed the ${state.language.toUpperCase()} path. Open the final hall.` : "Open the golden chest in the great hall.")
-    : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Press E for the "+CHAMBERS[state.solved].name+" practice quiz" : "Find this island’s glowing lesson scroll.") : (state.keys.has(state.solved) && state.boxKeys.has(state.solved) ? (state.codeKeys.has(state.solved)?"Press E to submit both keys at the gate.":"Press E at the gate to solve its code challenge.") : state.keys.has(state.solved) ? "Follow the hint to the treasure box. Press E to open it, then A to take the key." : "Find the golden light. Press E to interact, then A to accept the key."))
-    : state.keys.has(state.solved) && state.boxKeys.has(state.solved) ? "Return to the gate and press E for the code challenge." : state.keys.has(state.solved) ? "Find the treasure box shown by the new hint. Press E, then A." : "Find the golden light. Press E, then A to accept the first key.";
+    : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Find the lesson and study "+CHAMBERS[state.solved].name : "Find this island’s glowing lesson scroll.") : (state.keys.has(state.solved) && state.boxKeys.has(state.solved) ? (state.codeKeys.has(state.solved)?"Both keys found — return to the gate and solve its code riddle.":"Return to the gate to solve its code riddle.") : state.keys.has(state.solved) ? "Find the hidden treasure box. Its golden shimmer is very faint." : "Find the first golden key in this realm."))
+    : state.keys.has(state.solved) && state.boxKeys.has(state.solved) ? "Return to the gate and solve its code riddle." : state.keys.has(state.solved) ? "Find the hidden treasure box for your second key." : "Find the first golden key in this realm.";
 }
 
 
@@ -405,7 +411,7 @@ function params(chamber, address) {
 function openPuzzle() {
   const i = state.solved, ch = CHAMBERS[i], [a, b] = params(i+1, state.address);
   state.open = true;
-  const course = state.learning ? LEARNING_PATH[state.language || "go"][i] : null;
+  const course = state.learning ? LEARNING_PATH[state.language || "python"][i] : null;
   const challengeCode = state.challenge ? getChallengeCode(i,a,b) : null;
   $("title").textContent = `${i+1}. ${course ? course.label : ch.name}`+(state.challenge?" · "+state.challengeLevel.toUpperCase():"");
   $("lesson").textContent = course ? course.lesson : ch.lesson;
@@ -417,7 +423,7 @@ function openPuzzle() {
   $("stageLabel").textContent = state.learning ? "PRACTICE QUIZ" : "LEARN";
   if(state.learning){
     $("learnStage").hidden=false;$("challengeStage").hidden=true;$("learningQuizStage").hidden=true;
-    const q=LEARNING_PATH[state.language || "go"][i];$("learningQuizQuestion").textContent=q.q;
+    const q=LEARNING_PATH[state.language || "python"][i];$("learningQuizQuestion").textContent=q.q;
     $("learningQuizAnswers").replaceChildren(...q.opts.map((label,n)=>{
       const b=button(label,()=>{
         [...$("learningQuizAnswers").children].forEach(x=>x.disabled=true);
@@ -469,8 +475,9 @@ function acceptInteraction(){
 }
 function start() {
   cam.yaw = 0; state.playing = true; $("start").hidden = true; document.activeElement.blur();
-  keyBoxes.forEach(b=>{b.group.visible=!state.learning;b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=!state.learning;});
-  if(state.learning){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
+  keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&!state.challenge&&i===state.solved;b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=!state.learning&&!state.challenge&&i===state.solved;});
+  learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
+  if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
   audio = new (window.AudioContext || window.webkitAudioContext)();
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
@@ -492,7 +499,7 @@ function setRealm(language){
  scene.fog.color.set(language==="go"?0xe6a9c9:0xd98f9a);
  sun.color.set(language==="go"?0xffc4df:0xffd2a8);
  const hemi=scene.children.find(o=>o.isHemisphereLight);
- if(hemi){hemi.color.set(language==="go"?0xffd4e9:0xb9c4ff);hemi.groundColor.set(language==="go"?0x75415f:0x4a5a3a);}
+ if(hemi){hemi.color.set(language==="go"?0xfff0d2:0xb9c4ff);hemi.groundColor.set(language==="go"?0x52634a:0x4a5a3a);}
 }
 function startLearning(language){
   setRealm(language);state.challenge=false;state.learning=true; state.solved=0; state.learned.clear();
@@ -538,20 +545,12 @@ $("exitGame").onclick=returnToWorlds; $("exitWin").onclick=returnToWorlds;
 addEventListener("keydown", e => {
   if (e.code === "Escape") { if (!$("puzzle").hidden) closePuzzle(); else if (!$("gatePanel").hidden) { $("gatePanel").hidden=true; state.open=false; } else if(state.playing){returnToWorlds();} return; }
   if (state.open) {
-    if(e.code==="KeyA" && !$("interactionPanel").hidden){e.preventDefault();acceptInteraction();}
-    else if (e.code === "Enter" && !$("puzzle").hidden) check();
+    if (e.code === "Enter" && !$("puzzle").hidden) check();
     return;
   }
   keys[e.code] = true;
   if (!state.playing) return;
-  if (e.code === "KeyH" && !state.learning) { state.hintActive=true; banner("A clue appears", "Look for the pink-gold key marker on this island."); setTimeout(()=>state.hintActive=false,5000); }
-  if(e.code==="KeyE" && !state.learning && state.solved<N){
-    const k=keyItems[state.solved], b=keyBoxes[state.solved];
-    if(!state.keys.has(state.solved) && k && near(k.x,k.z,2.3)){e.preventDefault();showInteraction("first");return;}
-    if(state.keys.has(state.solved) && !state.boxKeys.has(state.solved) && b && near(b.x,b.z,2.8)){
-      e.preventDefault();b.opened=true;b.lid.rotation.x=-0.9;b.lid.position.y=1.25; b.light.visible=false;showInteraction("box");return;
-    }
-  }
+  if (e.code === "KeyH" && !state.learning && !state.challenge) { state.hintActive=true; banner("A little clue","Look for a soft golden shimmer in this royal garden."); setTimeout(()=>state.hintActive=false,5000); }
   if (e.code === "KeyE" && nearGate()) {
     e.preventDefault();
     if(state.learning){if(state.learned.has(state.solved))openPuzzle();}
@@ -591,12 +590,12 @@ function frame(t) {
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
   gates.forEach((g, i) => g.position.y = Math.max(-7, i < state.solved ? g.position.y - dt*4 : 0));
   keyItems.forEach((k, i) => {
-    k.key.visible = !state.learning && i === state.solved && !state.keys.has(i);
-    k.light.visible = !state.learning && i === state.solved && !state.keys.has(i);
+    k.key.visible = !state.learning && !state.challenge && i === state.solved && !state.keys.has(i);
+    k.light.visible = !state.learning && !state.challenge && i === state.solved && !state.keys.has(i);
     k.key.rotation.y = t/500;
   });
   spin.forEach(m => m.rotation.y = t/600);
-  learningScrolls.forEach((s,i)=>{if(!s.found){s.group.position.y=s.baseY+Math.sin(t/520+i)*.18;s.group.rotation.y=Math.sin(t/1300+i)*.16;s.group.rotation.z=Math.sin(t/700+i)*.045;}});
+  learningScrolls.forEach((s,i)=>{if(state.learning&&!s.found){s.group.position.y=s.baseY+Math.sin(t/520+i)*.18;s.group.rotation.y=Math.sin(t/1300+i)*.16;s.group.rotation.z=Math.sin(t/700+i)*.045;}});
   flames.forEach((f, i) => f.scale.setScalar(1 + 0.25*Math.sin(t/90 + i*3)));
   const p = seaGeo.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, Math.sin(p.getX(i)*0.11 + t/900)*0.5 + Math.cos(p.getZ(i)*0.09 + t/1100)*0.5);
