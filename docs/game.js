@@ -491,8 +491,9 @@ function move(dt) {
   cam.z = Math.max(limit, Math.min(11, z));
   const now=performance.now();
   for(const h of hazardWheels){
-    if(h.rig.visible!==false && Math.abs(cam.z-h.z)<1.55 && Math.abs(cam.x-h.rig.position.x)<1.55 && now>h.lastHit){
-      h.lastHit=now+1550;hurt("A moving spiked iron wheel");cam.x += cam.x<h.rig.position.x?-1.25:1.25;
+    if(!h.cleared&&h.rig.visible!==false&&Math.abs(cam.z-h.z)<1.65&&Math.abs(cam.x-h.rig.position.x)<1.75&&now>h.lastHit){
+      h.lastHit=now+1900;hurt("A moving spiked iron wheel");
+      if(state.challenge&&state.challengeLevel==="adventurous"&&!state.open)showTrial("wheel",h.chapter);
     }
   }
   if (state.solved < N && cam.z - gateZ(state.solved) < 2.5) cam.x = Math.max(-3, Math.min(3, cam.x));
@@ -829,14 +830,15 @@ function frame(t) {
   hazardWheels.forEach((h,i)=>{h.rig.position.x=Math.sin(t/680+h.phase)*4.4;h.wheel.rotation.z=t/260*(i%2?-1:1);});
   flyingBats.forEach((b,i)=>{
     const elapsed=t/1000+b.phase, swoop=(state.challenge&&state.challengeLevel==="adventurous"&&Math.sin(elapsed*1.35)>0.72);
-    const targetX=swoop?cam.x:b.homeX+Math.sin(elapsed*.8)*2.4;
-    const targetZ=swoop?cam.z-1.1:b.homeZ+Math.cos(elapsed*.65)*1.7;
+    const guardingChest=state.challenge&&state.challengeLevel==="adventurous"&&state.keys.has(i)&&!state.boxKeys.has(i);
+    const targetX=swoop?cam.x:(guardingChest?(keyBoxes[i]?.x??b.homeX):b.homeX+Math.sin(elapsed*.8)*2.4);
+    const targetZ=swoop?cam.z-.65:(guardingChest?(keyBoxes[i]?.z??b.homeZ):b.homeZ+Math.cos(elapsed*.65)*1.7);
     b.group.position.x+=(targetX-b.group.position.x)*Math.min(1,dt*(swoop?2.8:1.15));
     b.group.position.z+=(targetZ-b.group.position.z)*Math.min(1,dt*(swoop?2.8:1.15));
     b.group.position.y=4.2+Math.sin(elapsed*3.2)*.55+(swoop?-.8:0);
     b.group.rotation.y=Math.atan2(cam.x-b.group.position.x,cam.z-b.group.position.z);
     b.mixer.update(dt);
-    if(state.playing&&state.challenge&&state.challengeLevel==="adventurous"&&b.active&&Math.hypot(cam.x-b.group.position.x,cam.z-b.group.position.z)<1.65&&performance.now()>b.lastHit){
+    if(state.playing&&state.challenge&&state.challengeLevel==="adventurous"&&b.active&&Math.hypot(cam.x-b.group.position.x,cam.z-b.group.position.z)<2.05&&performance.now()>b.lastHit){
       b.lastHit=performance.now()+2600;hurt("A swooping castle bat");
       if(state.challenge&&state.challengeLevel==="adventurous"&&!state.open){showTrial("bat",state.solved,b);}
     }
