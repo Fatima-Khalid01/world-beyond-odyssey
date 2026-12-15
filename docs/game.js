@@ -155,7 +155,7 @@ function buildIsland(i) {
     t.receiveShadow = true; pathMeshes.push(t);
   }
   if ([1,3,5,7].includes(i)) buildSpikeWheel(z + GAP*0.54, i);     // moving iron wheel trap
-  if (batTemplate && [2,5,7].includes(i)) {
+  if (batTemplate && [1,3,5,7].includes(i)) {
     const batGroup=new THREE.Group();scene.add(batGroup);
     const bat=batTemplate.scene.clone(true);batGroup.add(bat);
     const bounds=new THREE.Box3().setFromObject(bat),height=Math.max(.001,bounds.max.y-bounds.min.y);
@@ -165,7 +165,7 @@ function buildIsland(i) {
     const mixer=new THREE.AnimationMixer(bat);
     const fly=batTemplate.animations.find(a=>/fly/i.test(a.name))||batTemplate.animations[0];
     if(fly)mixer.clipAction(fly).play();
-    flyingBats.push({group:batGroup,mixer,homeX:batGroup.position.x,homeZ:batGroup.position.z,phase:i*1.9,lastHit:0,active:true});
+    flyingBats.push({group:batGroup,mixer,homeX:batGroup.position.x,homeZ:batGroup.position.z,phase:i*1.9,lastHit:0,active:true,shrieked:false});
     batMixers.push(mixer);
   }
   for (const x of [-4.4, 4.4]) {                                   // gate towers and barrier
@@ -268,6 +268,37 @@ function buildIsland(i) {
 }
 
 function buildHall() {
+  // Royal garden approach: a winding stone walk with planted beds, fountains and lanterns.
+  const gardenZ=END+8;
+  const pathMat=new THREE.MeshStandardMaterial({color:0xb6a58d,roughness:.92});
+  const grassMat=new THREE.MeshStandardMaterial({color:0x526b49,roughness:1});
+  const flowerMats=[0xe8a6b7,0xf0d38a,0xc6a8df,0xf3eee0].map(color=>new THREE.MeshStandardMaterial({color,roughness:.7}));
+  const garden=new THREE.Group();scene.add(garden);goRealmDecor.push(garden);
+  for(let n=0;n<44;n++){
+    const z=gardenZ+10-n*1.65,x=Math.sin(n*.22)*3.2;
+    const tile=add(new THREE.BoxGeometry(3.1,.12,1.25),pathMat,x,.02,z,garden);
+    tile.rotation.y=Math.sin(n*.22)*.12;
+    for(const side of [-1,1]){
+      const bx=x+side*(3.8+(n%3)*.18),bz=z;
+      const bed=add(new THREE.CylinderGeometry(1.05,1.05,.18,12),grassMat,bx,.02,bz,garden);
+      for(let f=0;f<5;f++){
+        const fx=bx+Math.cos(f*1.256+n)*.65,fz=bz+Math.sin(f*1.256+n)*.55;
+        const stem=add(new THREE.CylinderGeometry(.035,.045,.55,5),new THREE.MeshStandardMaterial({color:0x456b3b}),fx,.32,fz,garden);
+        const bloom=add(new THREE.SphereGeometry(.17,8,6),flowerMats[(f+n)%flowerMats.length],fx,.62,fz,garden);
+        bloom.scale.set(1,1.2,.8);
+      }
+      if(n%7===0){
+        const lamp=place("torch_lit",bx+side*.5,.3,bz,1.5,0,garden);
+        const light=new THREE.PointLight(0xffbf77,.9,9);light.position.set(bx+side*.5,2,bz);garden.add(light);
+      }
+    }
+    if(n%11===5){
+      const basin=add(new THREE.CylinderGeometry(1.15,1.3,.45,20),new THREE.MeshStandardMaterial({color:0x9a8b78,roughness:.5}),x,.25,z-2,garden);
+      const water=add(new THREE.CylinderGeometry(.88,.88,.08,20),new THREE.MeshStandardMaterial({color:0x9bafad,metalness:.35,roughness:.2}),x,.5,z-2,garden);
+      const jet=add(new THREE.CylinderGeometry(.06,.1,1.2,8),new THREE.MeshBasicMaterial({color:0xf2dfbd,transparent:true,opacity:.5}),x,1.1,z-2,garden);
+    }
+  }
+
   // Grand walk-in Go palace: animated entrance, marble gallery, side alcoves and rear vault.
   const frontZ=END+16, backZ=END-48, midZ=(frontZ+backZ)/2;
   const stone=new THREE.MeshStandardMaterial({color:0xc6c0b2,roughness:.82});
@@ -437,11 +468,9 @@ function submitGateKey(which){
  $(which==="hidden"?"slotOne":"slotTwo").textContent="✓ "+(which==="hidden"?"Golden":"Box")+" key submitted";
  $(which==="hidden"?"slotOne":"slotTwo").disabled=true;
  if(state.submitted.has("hidden")&&state.submitted.has("box")){
-   if(state.solved===N-1) palaceDoorTarget=1;
-   $("gateFeedback").textContent="Both seals resonate… the gate is opening!";
-   beep([392,494,587,784,988,1174]);
-   const gate=gates[state.solved]; if(gate){gate.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=0.04;});gate.position.y=-7;}
-   setTimeout(()=>{ $("gatePanel").hidden=true; state.open=false; state.submitted.clear(); advance(); },1100);
+   $("gateFeedback").textContent="Both keys accepted. One last code seal remains…";
+   $("slotOne").disabled=true;$("slotTwo").disabled=true;
+   setTimeout(()=>{ $("gatePanel").hidden=true;showTrial("gate",state.solved); },500);
  }
 }
 
@@ -472,27 +501,9 @@ const near = (x, z, d) => Math.hypot(cam.x-x, cam.z-z) < d;
 const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 4.2;
 const hasKey = (i = state.solved) => state.keys.has(i);
 
-let pendingRelic=null;
-function showRelicRiddle(kind,index){
-  const go=state.language==="go";pendingRelic={kind,index};state.open=true;
-  $("relicTitle").textContent=kind==="key"?"The key bears a strange inscription":"The treasure chest is sealed";
-  $("relicQuestion").textContent=kind==="key"?(go?"In Go, which operator declares a new local variable?":"In Python, which operator assigns a value to a variable?"):"Which keyword starts a conditional branch in both Python and Go?";
-  const options=kind==="key"?(go?[":=","==","=>"]:["=","==",":="]):["for","if","func"];
-  const answers=$("relicAnswers");answers.replaceChildren();
-  $("relicFeedback").textContent=kind==="key"?"A whisper says: Knowledge is the first key.":"The lock clicks softly. One final thought will reveal what is inside.";
-  options.forEach((label,n)=>{const b=document.createElement("button");b.className="primary";b.textContent=label;b.onclick=()=>answerRelic(n);answers.appendChild(b);});
-  $("relicRiddle").hidden=false;
-}
-function answerRelic(choice){
-  if(!pendingRelic)return;
-  const {kind,index}=pendingRelic,go=state.language==="go";
-  const correct=kind==="key"?choice===0:choice===1;
-  if(!correct){$("relicFeedback").textContent="Not quite. Read the language clue and try again.";beep([220,196]);return;}
-  if(kind==="key"){state.keys.add(index);keyItems[index].key.visible=false;keyItems[index].light.visible=false;banner("The first seal is yours","A second golden glimmer is waiting nearby.");beep([660,880,1320]);}
-  else{state.boxKeys.add(index);const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-0.9;b.lid.position.y=1.25;b.light.visible=false;banner("The chest has opened","You found the second seal. Return to the gate and solve its code riddle.");beep([784,988,1174]);}
-  pendingRelic=null;$("relicRiddle").hidden=true;state.open=false;
-}
-$("relicClose").onclick=()=>{pendingRelic=null;$("relicRiddle").hidden=true;state.open=false;};
+function showRelicRiddle(kind,index){showTrial(kind,index);}
+function answerRelic(choice){answerTrial(choice);}
+$("relicClose").onclick=()=>{pendingTrial=null;$("relicRiddle").hidden=true;state.open=false;};
 
 function collect() {
   if(state.open)return;
@@ -620,7 +631,7 @@ function showInteraction(kind){
  $("interactionPanel").hidden=false;
 }
 function start() {
-  cam.yaw = 0; state.health=3;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
+  cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
   keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&!state.boxKeys.has(i);b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=false;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
   if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
@@ -755,9 +766,13 @@ function frame(t) {
     b.group.position.y=4.2+Math.sin(elapsed*3.2)*.55+(swoop?-.8:0);
     b.group.rotation.y=Math.atan2(cam.x-b.group.position.x,cam.z-b.group.position.z);
     b.mixer.update(dt);
-    if(state.playing&&!state.learning&&Math.hypot(cam.x-b.group.position.x,cam.z-b.group.position.z)<1.65&&performance.now()>b.lastHit){
-      b.lastHit=performance.now()+1900;hurt("A swooping castle bat");
+    if(state.playing&&!state.learning&&b.active&&Math.hypot(cam.x-b.group.position.x,cam.z-b.group.position.z)<1.65&&performance.now()>b.lastHit){
+      b.lastHit=performance.now()+2600;hurt("A swooping castle bat");
+      if(state.challenge&&state.challengeLevel==="adventurous"&&!state.open){showTrial("bat",state.solved,b);}
     }
+    if(state.playing&&state.challenge&&state.challengeLevel==="adventurous"&&swoop&&!b.shrieked&&audio&&audio.state==="running"){
+      b.shrieked=true;const o=audio.createOscillator(),g=audio.createGain();o.type="sawtooth";o.frequency.setValueAtTime(760,audio.currentTime);o.frequency.exponentialRampToValueAtTime(260,audio.currentTime+.34);g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.055,audio.currentTime+.04);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.38);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.4);
+    }else if(!swoop)b.shrieked=false;
   });
   learningScrolls.forEach((s,i)=>{if(state.learning&&!s.found){s.group.position.y=s.baseY+Math.sin(t/520+i)*.18;s.group.rotation.y=Math.sin(t/1300+i)*.16;s.group.rotation.z=Math.sin(t/700+i)*.045;}});
   flames.forEach((f, i) => f.scale.setScalar(1 + 0.25*Math.sin(t/90 + i*3)));
