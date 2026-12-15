@@ -83,7 +83,7 @@ function place(name, x, y, z, height, rot = 0, parent = scene) {
   parent.add(g); return g;
 }
 const solids = [];                        // round colliders: [x, z, radius]
-const realmPaletteMeshes = [], terrainMeshes = [], pathMeshes = [], goCourtyard = [];
+const realmPaletteMeshes = [], terrainMeshes = [], pathMeshes = [], goCourtyard = [], goHideObjects = [];
 const prop = (name, x, z, h, rot, r = 0.8) => { solids.push([x, z, r]); return place(name, x, 0, z, h, rot); };
 
 function island(x, y, z, r, depth, top) {
@@ -101,7 +101,7 @@ let treasureGlow;
 const GROUND = [0x4f8f6a, 0x5ea35c, 0x8a8f74, 0x3f7d5c, 0x9a8570, 0x6d78a8, 0x8a6f96, 0x7b7fa8];
 
 function buildIsland(i) {
-  const z = gateZ(i), mid = z + GAP/2, c = color(CHAMBERS[i].color);
+  const z = gateZ(i), mid = z + GAP/2, c = color(CHAMBERS[i].color);\n  const beforeGo = new Set(scene.children);
   island(0, 0, mid, 12.6, 13, GROUND[i]);
   for (let k = 0; k < 13; k++) {                                   // stone path
     const t = add(new THREE.BoxGeometry(3.6, 0.12, 1.6), matte(k%2 ? 0xb9aeb8 : 0xa79cae), 0, 0.03, z + 1 + k*2);
@@ -489,13 +489,13 @@ function setRealm(language){
  realmPaletteMeshes.forEach(({mesh,original})=>mesh.material.color.set(original));
  terrainMeshes.forEach(m=>m.visible=language==="python");
  pathMeshes.forEach(m=>m.visible=language==="python");
- goCourtyard.forEach(m=>m.visible=language==="go");
+ goCourtyard.forEach(m=>m.visible=language==="go");\n goHideObjects.forEach(o=>o.visible=language==="python");
  scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){
    if(!o.userData.realmBaseColor)o.userData.realmBaseColor=o.material.color.clone();
    const hsl={h:0,s:0,l:0};o.userData.realmBaseColor.getHSL(hsl);
    o.material.color.copy(o.userData.realmBaseColor);
  }});
- sea.material.color.set(0x2b5c9c);
+ sea.visible=language==="python";
 
  scene.fog.color.set(language==="go"?0xc9c1a8:0xd98f9a);
  sun.color.set(language==="go"?0xffe2b3:0xffd2a8);
