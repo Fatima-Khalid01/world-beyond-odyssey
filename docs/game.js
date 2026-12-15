@@ -7,7 +7,7 @@ const GAP = 26, N = CHAMBERS.length;
 const gateZ = i => -GAP*(i+1);
 const END = gateZ(N-1) - 30;   // great hall
 const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0,
-  keys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, learning:false };
+  keys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, learning:false, hintActive:false };
 const cam = { x: 0, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
 
@@ -317,7 +317,7 @@ function collect() {
   const island = Math.floor(-(cam.z-0)/GAP);
   if (island >= 0 && island < N && !state.seen.has(island)) {
     state.seen.add(island);
-    banner(`Chapter ${island+1}: ${CHAMBERS[island].name}`, "Find the golden light. It hides the key to this gate.");
+    banner(`Chapter ${island+1}: ${CHAMBERS[island].name}`, state.learning ? "Find the glowing lesson scroll." : "Explore carefully. Press H if you need a clue to the hidden key.");
   }
   if (!state.won && state.solved === N && near(0, END-5.5, 3)) {
     state.won = true; if(!state.learning) state.coins += 100; beep([523,659,784,1047,1319]);
@@ -440,7 +440,7 @@ addEventListener("keydown", e => {
   if (state.open) { if (e.code === "Enter" && !$("puzzle").hidden) check(); return; }
   keys[e.code] = true;
   if (!state.playing) return;
-  if (e.code === "KeyE" && nearGate()) {
+  if (e.code === "KeyH" && !state.learning) { state.hintActive=true; banner("A clue appears", "Follow the brief golden shimmer to a hidden corner of this realm."); setTimeout(()=>state.hintActive=false,5000); }\n  if (e.code === "KeyE" && nearGate()) {
     e.preventDefault();
     if(state.learning){if(state.learned.has(state.solved))openPuzzle();}
     else if(hasKey() && state.codeKeys.has(state.solved))showGatePanel();
