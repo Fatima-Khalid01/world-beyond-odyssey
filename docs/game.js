@@ -12,9 +12,9 @@ const cam = { x: 0, y: 2.3, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
 
 let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:false,powerPreference:"high-performance"});}
+try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:true});}
 catch(error){const loading=$("loading");if(loading)loading.textContent="WebGL could not start on this browser or device. Try updating your browser or using a device with WebGL support.";throw error;}
-renderer.shadowMap.enabled = false; // Keep the 3D world smooth on integrated Intel graphics.
+renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 600);
@@ -22,7 +22,7 @@ camera.rotation.order = "YXZ";
 scene.fog = new THREE.Fog(0xd98f9a, 45, 170);
 scene.add(new THREE.HemisphereLight(0xb9c4ff, 0x4a5a3a, 1.5));
 const sun = new THREE.DirectionalLight(0xffd2a8, 2.4);
-sun.castShadow = false;
+sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, far: 90 });
 scene.add(sun, sun.target);
@@ -66,7 +66,7 @@ const HEX = ["building_castle_blue","building_castle_red","building_tower_A_blue
   "trees_A_medium","trees_B_small","rock_single_A","rock_single_C","mountain_A_grass_trees","mountain_B_grass_trees","cloud_big"];
 const DUN = ["chest","chest_gold","key","torch_lit","banner_blue","banner_red","pillar_decorated","wall","wall_doorway",
   "wall_archedwindow_open","shelf_large","coin","coin_stack_large","barrel_large","crates_stacked","candle_triple","table_long_decorated_A"];
-const models = {}, modelBounds = {};
+const models = {};
 async function loadModels() {
   const loader = new GLTFLoader();
   const all = [...HEX.map(n => [n, n+".gltf"]), ...DUN.map(n => [n, n+".glb"])];
@@ -82,18 +82,20 @@ async function loadModels() {
       if(name.includes("castle")||name.includes("tower")){const roof=new THREE.Mesh(new THREE.ConeGeometry(1.05,1.25,5),new THREE.MeshStandardMaterial({color:0x7b293d,roughness:.7}));roof.position.y=2;model.add(roof);}
       if(name.includes("tree")){body.geometry=new THREE.CylinderGeometry(.12,.2,1.5,6);body.position.y=.75;const crown=new THREE.Mesh(new THREE.ConeGeometry(.9,2.1,7),fallbackMat);crown.position.y=2.2;model.add(crown);}
     }
-    model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
-    models[name]=model; modelBounds[name]=new THREE.Box3().setFromObject(model);$("loading").textContent=`Building the world... ${Math.round(++done/all.length*100)}%`;
+    model.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
+    models[name]=model;$("loading").textContent=`Building the world... ${Math.round(++done/all.length*100)}%`;
   }));
-  // Load the optional bat in the background so a slow external asset cannot freeze game startup.
-  loader.load("https://tevy.dev/models/bat/v1/lod1.glb", bat=>{batTemplate=bat;}, undefined,
-    err=>console.warn("Optional animated bat asset could not be loaded:",err));
+  // Lightweight CC0 animated bat model; the game remains playable if this optional host is unavailable.
+  try {
+    const bat=await loader.loadAsync("https://tevy.dev/models/bat/v1/lod1.glb");
+    batTemplate=bat;
+  } catch(err) { console.warn("Optional animated bat asset could not be loaded:",err); }
 }
 // Place a model so that it is `height` units tall and stands on y.
 function place(name, x, y, z, height, rot = 0, parent = scene) {
   if(name==="pillar_decorated"){const empty=new THREE.Group();parent.add(empty);return empty;}
   const g = models[name].clone(true);
-  const box = modelBounds[name] || new THREE.Box3().setFromObject(models[name]);
+  const box = new THREE.Box3().setFromObject(models[name]);
   const s = height / Math.max(0.001, box.max.y - box.min.y);
   g.scale.setScalar(s); g.rotation.y = rot; g.position.set(x, y - box.min.y*s, z);
   parent.add(g); return g;
@@ -187,56 +189,54 @@ function buildIsland(i) {
     add(new THREE.BoxGeometry(3.15,.1,.12),new THREE.MeshStandardMaterial({color:0xb99556,metalness:.65,roughness:.35}),-side*1.6,5.55,.04,hinge);
   }
   gates.push(barrier);
-  // A large royal padlock with two separate keyholes for the twin golden keys.
-  const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.75,z+.34);
+  // A monumental antique padlock: iron body, raised brass frame, shackle and two deep keyholes.
+  const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.75,z-.34);
   const ironMat=new THREE.MeshStandardMaterial({color:0x252a30,metalness:.9,roughness:.29});
-  const edgeMat=new THREE.MeshStandardMaterial({color:0xb18449,metalness:.88,roughness:.23,emissive:0x241506});
+  const edgeMat=new THREE.MeshStandardMaterial({color:0x987044,metalness:.88,roughness:.24,emissive:0x241506});
   const brassMat=new THREE.MeshStandardMaterial({color:0xe4bd72,metalness:.9,roughness:.2,emissive:0x382006});
   const darkMat=new THREE.MeshStandardMaterial({color:0x090b0e,metalness:.35,roughness:.48});
-  const shackle=new THREE.Mesh(new THREE.TorusGeometry(.43,.095,12,36,Math.PI),edgeMat);
-  shackle.position.set(0,.68,.02);lockPair.add(shackle);
-  const shackleCore=new THREE.Mesh(new THREE.TorusGeometry(.32,.055,10,32,Math.PI),ironMat);
-  shackleCore.position.set(0,.68,.035);lockPair.add(shackleCore);
-  const back=new THREE.Mesh(new THREE.BoxGeometry(1.72,1.62,.18),edgeMat);back.position.z=-.13;lockPair.add(back);
-  const body=new THREE.Mesh(new THREE.BoxGeometry(1.58,1.52,.30),ironMat);body.position.z=.015;lockPair.add(body);
-  const innerFrame=new THREE.Mesh(new THREE.BoxGeometry(1.42,1.36,.1),brassMat);innerFrame.position.z=.185;lockPair.add(innerFrame);
-  const face=new THREE.Mesh(new THREE.BoxGeometry(1.30,1.24,.08),ironMat);face.position.z=.25;lockPair.add(face);
-  for(const x of [-.34,.34]){
-    const bezel=new THREE.Mesh(new THREE.TorusGeometry(.18,.052,10,28),brassMat);bezel.position.set(x,-.08,.32);lockPair.add(bezel);
-    const hole=new THREE.Mesh(new THREE.CircleGeometry(.095,24),darkMat);hole.position.set(x,-.08,.34);lockPair.add(hole);
-    const keySlot=new THREE.Mesh(new THREE.BoxGeometry(.07,.18,.035),darkMat);keySlot.position.set(x,-.22,.34);lockPair.add(keySlot);
-    const innerGlint=new THREE.Mesh(new THREE.TorusGeometry(.115,.016,8,24),edgeMat);innerGlint.position.set(x,-.08,.355);lockPair.add(innerGlint);
+  const shackle=new THREE.Mesh(new THREE.TorusGeometry(.57,.145,12,36,Math.PI),edgeMat);
+  shackle.position.set(0,1.02,.02);lockPair.add(shackle);
+  const shackleCore=new THREE.Mesh(new THREE.TorusGeometry(.43,.075,10,32,Math.PI),ironMat);
+  shackleCore.position.set(0,1.02,.035);lockPair.add(shackleCore);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(3.35,2.45,.2),edgeMat);back.position.z=-.13;lockPair.add(back);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(3.12,2.25,.34),ironMat);body.position.z=.015;lockPair.add(body);
+  const innerFrame=new THREE.Mesh(new THREE.BoxGeometry(2.91,2.04,.12),brassMat);innerFrame.position.z=.205;lockPair.add(innerFrame);
+  const face=new THREE.Mesh(new THREE.BoxGeometry(2.72,1.86,.1),ironMat);face.position.z=.28;lockPair.add(face);
+  for(const lx of [-.68,.68]){
+    const bezel=new THREE.Mesh(new THREE.TorusGeometry(.31,.085,12,36),brassMat);bezel.position.set(lx,-.02,.37);lockPair.add(bezel);
+    const hole=new THREE.Mesh(new THREE.CircleGeometry(.17,24),darkMat);hole.position.set(lx,.08,.39);lockPair.add(hole);
+    const keyStem=new THREE.Mesh(new THREE.BoxGeometry(.19,.34,.055),darkMat);keyStem.position.set(lx,-.16,.39);lockPair.add(keyStem);
+    const innerGlint=new THREE.Mesh(new THREE.TorusGeometry(.19,.025,8,28),edgeMat);innerGlint.position.set(lx,.08,.405);lockPair.add(innerGlint);
   }
-  for(const x of [-.58,.58])for(const y of [-.48,.48]){
-    const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.05,12),brassMat);bolt.rotation.x=Math.PI/2;bolt.position.set(x,y,.30);lockPair.add(bolt);
+  for(const x of [-1.36,1.36])for(const y of [-.88,.88]){
+    const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.07,12),brassMat);bolt.rotation.x=Math.PI/2;bolt.position.set(x,y,.34);lockPair.add(bolt);
+    const slot=new THREE.Mesh(new THREE.BoxGeometry(.11,.025,.018),darkMat);slot.position.set(x,y,.39);lockPair.add(slot);
   }
-  const crest=new THREE.Mesh(new THREE.OctahedronGeometry(.16,1),brassMat);crest.position.set(0,.42,.34);lockPair.add(crest);
-  lockPair.scale.setScalar(.82);
+  const crest=new THREE.Mesh(new THREE.OctahedronGeometry(.24,1),brassMat);crest.position.set(0,.68,.39);lockPair.add(crest);
+  const lowerMark=new THREE.Mesh(new THREE.BoxGeometry(.9,.055,.035),edgeMat);lowerMark.position.set(0,-.78,.36);lockPair.add(lowerMark);
   gateLocks.push(lockPair);
   for (const s of [-1, 1]) for (let x = 6.6; x <= 11; x += 2.2)    // tree line closing the sides of the gate
     place("trees_A_medium", s*x, 0, z, 3.4, x*3);
 
   const side = i%2 ? 1 : -1;                                       // the hidden key
   const kx = side*6.4, kz = z + 13;
-  const key = place("key", kx, 1.2, kz, .82); key.rotation.z = 0.3;
+  const key = place("key", kx, 1.2, kz, 1.3); key.rotation.z = 0.3;
   const light = beam(kx, kz, 0xffd45c, 10); light.material.opacity=0.28;
   const keyHalo=add(new THREE.TorusGeometry(1.05,.045,8,32),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.82}),kx,.12,kz);keyHalo.rotation.x=Math.PI/2;
   const keySpark=new THREE.PointLight(0xffd45c,2.2,9);keySpark.position.set(kx,2.2,kz);scene.add(keySpark);
   keyItems.push({ x: kx, z: kz, key, light, halo:keyHalo, spark:keySpark, baseY:key.position.y, baseScale:key.scale.clone() });
-  // A bonus coin reward is waiting inside the nearby treasure box.
+  // A second key is waiting inside a nearby treasure box.
   const bx=-side*6.4, bz=z+13;
   const box=new THREE.Group();
   const base=add(new THREE.BoxGeometry(1.5,.82,1.1),matte(0x8a5429),0,.48,0,box);
   const lid=add(new THREE.BoxGeometry(1.58,.42,1.16),matte(0xe2b34f),0,1.08,0,box);
   const band=add(new THREE.BoxGeometry(.18,1.25,1.2),matte(0xffd66e),0,.72,0,box);
-  const rewardCoins=new THREE.Group();box.add(rewardCoins);rewardCoins.visible=false;
-  const coinGold=new THREE.MeshStandardMaterial({color:0xffd34e,metalness:.92,roughness:.18,emissive:0x754000,emissiveIntensity:.2});
-  for(let n=0;n<3;n++){const coin=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.045,20),coinGold);coin.position.set((n-1)*.25,.91,0);coin.rotation.z=(n-1)*.16;rewardCoins.add(coin);}
   box.position.set(bx,0,bz); scene.add(box);
   const boxGlow=beam(bx,bz,0xffd45c,8); boxGlow.material.opacity=0.2;
   const boxHalo=add(new THREE.TorusGeometry(1.35,.05,8,32),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.72}),bx,.1,bz);boxHalo.rotation.x=Math.PI/2;
   const boxSpark=new THREE.PointLight(0xffd45c,1.8,8);boxSpark.position.set(bx,2,bz);scene.add(boxSpark);
-  keyBoxes.push({x:bx,z:bz,group:box,lid,light:boxGlow,halo:boxHalo,spark:boxSpark,opened:false,rewardCoins});
+  keyBoxes.push({x:bx,z:bz,group:box,lid,light:boxGlow,halo:boxHalo,spark:boxSpark,opened:false});
 
   for (let k = 0; k < 5; k++) {                                    // coins
     const x = Math.sin(k*1.7+i)*0.9, cz = z + 4 + k*4.2;
@@ -439,35 +439,37 @@ function banner(title, text) {
 }
 function openGate(i) { beep([392,523,659,784,988]);if(gateLocks[i])gateLocks[i].visible=false;banner(state.learning ? "Learning gate opened" : "The final royal gate opens", i+1 < N ? "The passage is open. Follow the path ahead." : "The gates swing wide. Follow the flower-lined path straight to the palace treasure."); }
 function showGatePanel(){
- if(state.learning||state.solved>=N||!state.keys.has(state.solved)||state.gatePanelChapter===state.solved)return;
+ if(state.learning||state.solved>=N||!state.keys.has(state.solved)||!state.boxKeys.has(state.solved)||state.gatePanelChapter===state.solved)return;
  state.open=false;state.gatePanelChapter=state.solved;
- $("gateSubmit").disabled=false;$("gateSubmit").textContent='Submit key';$("gatePanel").hidden=false;
+ $("slotOne").textContent='🔑 FIRST KEY · READY';$("slotTwo").textContent='🔑 CHEST KEY · READY';
+ $("slotOne").disabled=true;$("slotTwo").disabled=true;
+ $("gateFeedback").textContent='Both golden keys are ready. Submit them to unlock this gate.';
+ $("gateSubmit").disabled=false;$("gateSubmit").textContent='Submit keys & open gate';$("gatePanel").hidden=false;
 }
 function makeRoyalKey(){
  const key=new THREE.Group();
- const gold=new THREE.MeshStandardMaterial({color:0xffd15c,metalness:.92,roughness:.16,emissive:0x7a4308,emissiveIntensity:.34});
- const darkGold=new THREE.MeshStandardMaterial({color:0xb77927,metalness:.86,roughness:.2});
- const bow=new THREE.Mesh(new THREE.TorusGeometry(.17,.052,10,28),gold);bow.position.y=.32;key.add(bow);
- const centre=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),darkGold);centre.position.y=.32;key.add(centre);
- const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.43,12),gold);shaft.position.y=.04;key.add(shaft);
- const toothA=new THREE.Mesh(new THREE.BoxGeometry(.16,.075,.075),darkGold);toothA.position.set(.04,-.12,0);key.add(toothA);
- const toothB=new THREE.Mesh(new THREE.BoxGeometry(.13,.07,.075),darkGold);toothB.position.set(-.025,-.22,0);key.add(toothB);
- const glint=new THREE.PointLight(0xffd36b,.55,2.2);glint.position.set(0,.28,.2);key.add(glint);key.scale.setScalar(.56);return key;
+ const gold=new THREE.MeshStandardMaterial({color:0xffd15c,metalness:.88,roughness:.19,emissive:0x7a4308,emissiveIntensity:.42});
+ const darkGold=new THREE.MeshStandardMaterial({color:0xb77927,metalness:.82,roughness:.24});
+ const bow=new THREE.Mesh(new THREE.TorusGeometry(.22,.075,10,28),gold);bow.position.y=.42;key.add(bow);
+ const centre=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),darkGold);centre.position.y=.42;key.add(centre);
+ const shaft=new THREE.Mesh(new THREE.BoxGeometry(.105,.54,.09),gold);shaft.position.y=.08;key.add(shaft);
+ const toothA=new THREE.Mesh(new THREE.BoxGeometry(.22,.11,.1),darkGold);toothA.position.set(.055,-.12,0);key.add(toothA);
+ const toothB=new THREE.Mesh(new THREE.BoxGeometry(.18,.1,.1),darkGold);toothB.position.set(-.025,-.27,0);key.add(toothB);
+ const glint=new THREE.PointLight(0xffd36b,1.25,3.5);glint.position.set(0,.35,.3);key.add(glint);return key;
 }
 function beginGateUnlock(chapter){
  const lock=gateLocks[chapter];if(!lock)return;const keys=[];
  for(const side of [-1,1]){
-  const target=lock.localToWorld(new THREE.Vector3(side*.34,-.12,.34));
-  const start=target.clone().add(new THREE.Vector3(side*1.65,.95,1.45));
-  const mesh=makeRoyalKey();mesh.position.copy(start);mesh.rotation.set(0,0,-side*.18);scene.add(mesh);
-  keys.push({mesh,start,target,side});
+  const target=lock.localToWorld(new THREE.Vector3(side*.68,.48,.84));
+  const start=target.clone().add(new THREE.Vector3(side*2.25,1.65,2.6));
+  const mesh=makeRoyalKey();mesh.position.copy(start);mesh.rotation.z=side*.48;scene.add(mesh);keys.push({mesh,start,target,side});
  }
- gateUnlockAnimations.push({chapter,lock,keys,started:performance.now(),duration:1550});
- state.open=true;$("gatePanel").hidden=true;banner('The twin golden keys awaken','Both keys are finding their places in the royal lock…');beep([523,659,784,988]);
+ gateUnlockAnimations.push({chapter,lock,keys,started:performance.now(),duration:1450});
+ state.open=true;$("gatePanel").hidden=true;banner('The royal keys awaken','Two golden keys are drawn towards the ancient lock…');beep([523,659,784,988]);
 }
 function submitGateOffer(){
  if($("gatePanel").hidden||$("gateSubmit").disabled)return;const chapter=state.solved;
- if(chapter>=N||state.gatePanelChapter!==chapter||!state.keys.has(chapter)){return; }
+ if(chapter>=N||state.gatePanelChapter!==chapter||!state.keys.has(chapter)||!state.boxKeys.has(chapter)){ $("gateFeedback").textContent='Collect both golden keys first.';return; }
  beginGateUnlock(chapter);
 }
 $("gateSubmit").addEventListener('click',submitGateOffer);
@@ -477,13 +479,11 @@ function move(dt) {
   const r = (keys.KeyD||keys.ArrowRight?1:0) - (keys.KeyA||keys.ArrowLeft?1:0);
   const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), v = (keys.ShiftLeft ? 12 : 8)*dt/Math.max(1, Math.hypot(f, r));
   let x = cam.x + (s*f + c*r)*v, z = cam.z + (-c*f + s*r)*v;
-  for (const [ox, oz, or] of solids) {                             // push out of nearby props only
-    const dx = x-ox, dz = z-oz;
-    if (Math.abs(dx) >= or || Math.abs(dz) >= or) continue;
-    const d = Math.hypot(dx, dz);
+  for (const [ox, oz, or] of solids) {                             // push out of props
+    const dx = x-ox, dz = z-oz, d = Math.hypot(dx, dz);
     if (d < or && d > 0) { x = ox + dx/d*or; z = oz + dz/d*or; }
   }
-  const limit = state.solved < N ? gateZ(state.solved)+3.0 : END-52;
+  const limit = state.solved < N ? gateZ(state.solved)+1.6 : END-52;
   const wide = state.language==="go" ? 13.2 : (z < END+14 ? 9.2 : 10.6);
   cam.x = Math.max(-wide, Math.min(wide, x));
   cam.z = Math.max(limit, Math.min(11, z));
@@ -550,7 +550,7 @@ go:["SKY CITADEL · ADVANCED GO","A loop adds every even number in []int{2,3,4,5
 function showTrial(stage,index,batRef=null){
   const data=stage==="wall"?["Royal logic check.","Which keyword begins a conditional?","if","for","def"]:stage==="sky"?skyTrials[state.language==="go"?"go":"python"]:stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
  pendingTrial={stage,index,batRef};state.open=true;
-  $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"Bonus treasure chest":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":stage==="wall"?"The royal hall · Hidden wall seal":"Bat attack · Emergency code";
+  $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"The treasure guardian's lock":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":stage==="wall"?"The royal hall · Hidden wall seal":"Bat attack · Emergency code";
  $("relicQuestion").textContent=data[0]+" "+data[1];
  const answers=$("relicAnswers");answers.replaceChildren();
  data.slice(2).forEach((label,n)=>{const b=document.createElement("button");b.className="primary";b.textContent=label;b.onclick=()=>answerTrial(n);answers.appendChild(b);});
@@ -561,8 +561,8 @@ function answerTrial(choice){
  if(!pendingTrial)return;
  const {stage,index,batRef}=pendingTrial;
  if(choice!==0){$("relicFeedback").textContent="Uh-oh! Not quite — try again.";wrongSound();return;}
-  if(stage==="key"){state.keys.add(index);keyCollecting.set(index,performance.now());banner("Golden key collected!","Your key is ready. The nearby treasure chest holds bonus coins.");beep([659,784,988,1318,1568]);}
-  else if(stage==="box"){state.boxKeys.add(index);state.coins+=10;$("coins").textContent=state.coins;saveLocalProgress();const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-.9;b.lid.position.y=1.25;b.rewardCoins.visible=true;b.group.traverse(o=>{if(o.isMesh&&o!==b.rewardCoins&&o.parent!==b.rewardCoins)o.material=new THREE.MeshStandardMaterial({color:0xffc928,metalness:.86,roughness:.2,emissive:0x6b3c00,emissiveIntensity:.28});});b.light.visible=false;b.halo.visible=false;b.spark.visible=false;banner("Treasure chest opened!","Three little gold coins inside — +10 bonus coins! 🪙");beep([659,784,988,1318,1568]);}
+  if(stage==="key"){state.keys.add(index);keyCollecting.set(index,performance.now());banner("First golden key collected!","The key's golden light is drawn into the royal seal. Follow its trail to the treasure chest.");beep([659,784,988,1318,1568]);}
+  else if(stage==="box"){state.boxKeys.add(index);const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-.9;b.lid.position.y=1.25;b.group.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshStandardMaterial({color:0xffc928,metalness:.86,roughness:.2,emissive:0x6b3c00,emissiveIntensity:.28});});b.light.visible=false;b.halo.visible=false;b.spark.visible=false;banner("Golden treasure chest opened!","The chest has turned to solid gold. Your second golden key is yours.");beep([659,784,988,1318,1568]);}
  else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The royal gates are swinging open…";beep([659,784,988,1318,1568]);const lock=gateLocks[index];if(lock)lock.visible=false;/* Keep the gate at ground level: the frame loop swings both leaves outward. */$("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();return;}
  else if(stage==="bat"&&batRef){batRef.active=false;batRef.group.visible=false;state.batsCleared=(state.batsCleared||0)+1;banner("One bat driven away!","Keep moving — the remaining bats are still guarding the path.");beep([740,520,360]);}
   else if(stage==="wheel"){const wheel=hazardWheels.find(h=>h.chapter===index);if(wheel){wheel.cleared=true;wheel.warningActive=false;wheel.rig.visible=false;}updateWheelWarning();banner("Iron wheel disabled!","You are exactly where you were. Keep walking towards the key.");beep([784,988,1318,1760]);}
@@ -582,7 +582,7 @@ function collect() {
     const i=state.solved,k=keyItems[i],b=keyBoxes[i];
     if(!state.keys.has(i)&&k&&near(k.x,k.z,2.3))showRelicRiddle("key",i);
      else if(state.keys.has(i)&&!state.boxKeys.has(i)&&b&&near(b.x,b.z,2.0))showRelicRiddle("box",i);
-     if(state.keys.has(i)&&nearGate()&&state.gatePanelChapter!==i)showGatePanel();
+     if(state.keys.has(i)&&state.boxKeys.has(i)&&nearGate()&&state.gatePanelChapter!==i)showGatePanel();
      if(!nearGate()&&state.gatePanelChapter===i&&$("gatePanel").hidden)state.gatePanelChapter=-1;
   }
   if (!state.learning) coins.forEach(c => {
@@ -606,15 +606,15 @@ function collect() {
 function hud() {
   $("hud").hidden = !state.playing;
   $("count").textContent = `${state.solved}/${N}` + (state.save ? "" : " · practice");
-  $("coins").textContent = state.coins;
+  $("coins").textContent = state.offering ? "✨" : state.coins;
   const goldLabel = $("goldLabel"); if (goldLabel) goldLabel.hidden = state.learning;
-  $("key").textContent = state.solved >= N ? "" : `${state.keys.has(state.solved)?"🔑":"🔒"} ${state.keys.has(state.solved)?1:0}`;
+  $("key").textContent = state.solved >= N ? "" : state.offering ? "✨ Keys offered" : `${state.keys.has(state.solved)?"🔑":"🔒"} ${state.boxKeys.has(state.solved)?"🔑":"🔒"}  Keys`;
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
   $("tip").textContent = !state.playing || state.open ? ""
     : state.won ? "You claimed the treasure. Well done!" : state.learning && state.solved < N && !state.learned.has(state.solved) ? "Find the glowing parchment on this island and study its lesson." : state.solved === N ? (state.learning ? `You completed the ${state.language.toUpperCase()} path. Open the final hall.` : "Follow the flower-lined path to the royal treasure.")
-    : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Find the lesson and study "+CHAMBERS[state.solved].name : "Find this island’s glowing lesson scroll.") : (state.keys.has(state.solved) ? "Your golden key is ready. Submit it to open the gate." : "Find the golden key in this realm."))
-    : state.keys.has(state.solved) ? "Return to the gate with your golden key. Open the nearby chest for bonus coins." : "Find the golden key in this realm.";
+    : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Find the lesson and study "+CHAMBERS[state.solved].name : "Find this island’s glowing lesson scroll.") : (state.keys.has(state.solved) && state.boxKeys.has(state.solved) ? (state.codeKeys.has(state.solved)?"Both keys found — return to the gate and solve its code riddle.":"Return to the gate to solve its code riddle.") : state.keys.has(state.solved) ? "Find the hidden treasure box. Its golden shimmer is very faint." : "Find the first golden key in this realm."))
+    : state.keys.has(state.solved) && state.boxKeys.has(state.solved) ? "Return to the gate and solve its code riddle." : state.keys.has(state.solved) ? "Find the hidden treasure box for your second key." : "Find the first golden key in this realm.";
 }
 
 
@@ -694,13 +694,13 @@ function check() {
     wrongSound();return;
   }
   $("msg").textContent = "Correct! The output is " + Number(answer) + ".";
-  if(state.learning){$("chain").replaceChildren(button("Continue", advance));}else{state.codeKeys.add(i);beep([659,784,988,1318]);$("msg").textContent="Code accepted! Return to the gate and submit your golden key."; $("chain").replaceChildren(button("Return to the gate", closePuzzle));}
+  if(state.learning){$("chain").replaceChildren(button("Continue", advance));}else{state.codeKeys.add(i);beep([659,784,988,1318]);$("msg").textContent="Code accepted! Return to the gate and submit both keys."; $("chain").replaceChildren(button("Return to the gate", closePuzzle));}
 }
 
 function showInteraction(kind){
  pendingInteraction=kind;state.open=true;
  $("interactionTitle").textContent=kind==="first"?"Golden Key":"Treasure Box";
- $("interactionText").textContent=kind==="first"?"You found the golden key! Press A to accept it.":"A little bonus treasure is inside. Press A to collect 10 coins.";
+ $("interactionText").textContent=kind==="first"?"You found the golden key! Press A to accept it.":"The box is open. A second golden key is inside. Press A to collect it.";
  $("interactionPanel").hidden=false;
 }
 const PROGRESS_KEY="odyssey-progress-v1";
@@ -708,7 +708,7 @@ function saveLocalProgress(){try{localStorage.setItem(PROGRESS_KEY,JSON.stringif
 function restoreLocalProgress(language,mode,level){try{const saved=JSON.parse(localStorage.getItem(PROGRESS_KEY)||"null");if(saved&&saved.language===language&&saved.mode===mode&&(mode!=="challenge"||saved.level===level)){state.solved=Math.max(0,Math.min(N,Number(saved.solved)||0));state.coins=Math.max(0,Number(saved.coins)||0);return state.solved;}}catch(err){console.warn("Saved progress could not be read:",err);}return 0;}
 function start() {
   cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
-  keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&state.keys.has(i)&&!state.boxKeys.has(i);b.lid.rotation.x=0;b.lid.position.y=1.08;b.opened=false;b.rewardCoins.visible=false;b.light.visible=false;});
+  keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&state.keys.has(i)&&!state.boxKeys.has(i);b.lid.rotation.x=0;b.lid.position.y=1.08;b.light.visible=false;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
    if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;});keyBoxes.forEach(b=>{b.light.visible=false;b.halo.visible=false;b.spark.visible=false;});}
   setWheelWarning(false);
@@ -815,16 +815,15 @@ view.addEventListener("pointermove", e => {
 
 CHAMBERS.forEach(() => $("dots").appendChild(document.createElement("i")));
 
-let last = 0, lastHud = 0, lastFrameDraw = 0;
+let last = 0;
 function frame(t) {
-  if (t-lastFrameDraw < 32) { requestAnimationFrame(frame); return; }
-  const dt = Math.min(0.05, (t-last)/1000); last = t; lastFrameDraw = t;
+  const dt = Math.min(0.05, (t-last)/1000); last = t;
   move(dt);
   updateWheelWarning();
   if (state.playing) collect(); else cam.yaw = Math.sin(t/5000)*0.2;
   const w = innerWidth, h = innerHeight, size = renderer.getSize(new THREE.Vector2());
   if (size.x !== w || size.y !== h) {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 0.72)); renderer.setSize(w, h, false);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)); renderer.setSize(w, h, false);
     camera.aspect = w/h; camera.updateProjectionMatrix();
   }
   camera.position.set(cam.x, cam.y||2.3, cam.z);
@@ -834,8 +833,8 @@ function frame(t) {
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
-    anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.22*(1-eased)+(p>.76?side*((p-.76)/.24)*.06:0);mesh.rotation.y=Math.sin(p*Math.PI)*.12;});
-    if(p>=1){const lift=Math.min(1,(elapsed-anim.duration)/430),shackle=anim.lock.children[0],inner=anim.lock.children[1];shackle.position.y=.53+lift*.48;shackle.rotation.z=lift*.18;inner.position.y=.53+lift*.48;inner.rotation.z=lift*.18;}
+    anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.48*(1-eased)+(p>.76?side*((p-.76)/.24)*.72:0);mesh.rotation.y=Math.sin(p*Math.PI)*.22;});
+    if(p>=1){const lift=Math.min(1,(elapsed-anim.duration)/430),shackle=anim.lock.children[0],inner=anim.lock.children[1];shackle.position.y=1.02+lift*.72;shackle.rotation.z=lift*.18;inner.position.y=1.02+lift*.72;inner.rotation.z=lift*.18;}
     if(elapsed>anim.duration+650){anim.keys.forEach(k=>scene.remove(k.mesh));anim.lock.visible=false;gateUnlockAnimations.splice(ai,1);state.open=false;state.gatePanelChapter=-1;banner('Gate unlocked!','The ancient lock releases. The royal gates are opening…');beep([784,988,1175,1568,2093]);advance();}
   }
   gates.forEach((g,i)=>{
@@ -846,7 +845,7 @@ function frame(t) {
   if(palaceDoorTarget)palaceDoorProgress=Math.min(1,palaceDoorProgress+dt*1.8);
   palaceDoors.forEach(({hinge,side})=>{hinge.rotation.y=side*palaceDoorProgress*1.48;});
   if(palaceBlocker>=0) solids[palaceBlocker][0]=palaceDoorProgress>.86?1000:0;
-  keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&state.keys.has(i)&&(!state.boxKeys.has(i)||b.opened);});
+  keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&state.keys.has(i)&&!state.boxKeys.has(i);});
    keyItems.forEach((k, i) => {
      const started=keyCollecting.get(i),fading=started!==undefined;
      const active=!state.learning && i===state.solved && (!state.keys.has(i)||fading);
@@ -889,7 +888,7 @@ function frame(t) {
   flames.forEach((f, i) => f.scale.setScalar(1 + 0.25*Math.sin(t/90 + i*3)));
   if(seaMaterial.userData.shader)seaMaterial.userData.shader.uniforms.uSeaTime.value=t/1000;
   if(healthHud)healthHud.hidden=!state.playing||state.learning;
-  if (t-lastHud > 120) { hud(); lastHud = t; }
+  hud();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
