@@ -165,8 +165,8 @@
  <p>One beautiful 3D universe. Two ways to master code. One unforgettable adventure.</p>
  <p id="loading">Building the world...</p>
  <div class="start-choices">
-  <section class="choice-card language-card python-card"><div class="choice-art botanical-art" aria-hidden="true"></div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button" disabled>Learning Path</button><button id="pythonChallenge" class="secondary-path" disabled>Challenge Path</button></section>
-  <section class="choice-card language-card go-card"><div class="choice-art palace-art" aria-hidden="true"></div><h3>Go · Royal Kingdom</h3><p>Explore a grand land kingdom with ivory palaces, golden courtyards, gardens, fountains and royal halls. A whole new world for Go.</p><button id="goStart" class="path-button" disabled>Learning Path</button><button id="goChallenge" class="secondary-path" disabled>Challenge Path</button></section>
+  <section class="choice-card language-card python-card"><div class="choice-art botanical-art" aria-hidden="true"></div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button">Learning Path</button><button id="pythonChallenge" class="secondary-path" disabled>Challenge Path</button></section>
+  <section class="choice-card language-card go-card"><div class="choice-art palace-art" aria-hidden="true"></div><h3>Go · Royal Kingdom</h3><p>Explore a grand land kingdom with ivory palaces, golden courtyards, gardens, fountains and royal halls. A whole new world for Go.</p><button id="goStart" class="path-button">Learning Path</button><button id="goChallenge" class="secondary-path" disabled>Challenge Path</button></section>
   
  </div>
  <p><small>Choose a language, then enter its Learning Path or Challenge Path.</small></p>
@@ -195,6 +195,7 @@
  <div class="win-actions"><button id="again">Play again</button><button id="exitWin">Back to worlds</button></div>
 </div>
 
+<div id="relicRiddle" class="panel" hidden><div class="lesson-kicker">ROYAL SECRET · CODE TRIAL</div><h2 id="relicTitle">A hidden discovery</h2><p id="relicQuestion"></p><div id="relicAnswers" class="academy-grid"></div><p id="relicFeedback" aria-live="polite"></p><button id="relicClose" class="quiet">Leave it for now</button></div>
 <div id="gatePanel" class="panel" hidden><h2>Ancient Gate</h2><p>Two seals are needed to open this passage.</p><div class="gate-slots"><button id="slotOne">✧ Submit golden key</button><button id="slotTwo">✧ Submit box key</button></div><p id="gateFeedback"></p><button id="gateClose" class="quiet">Back to world</button></div>
 
 <div id="puzzle" class="panel" hidden>
