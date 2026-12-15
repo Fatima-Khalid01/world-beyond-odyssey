@@ -189,11 +189,12 @@
 .touch-controls button:active{transform:scale(.94);background:#8b5b48}
 @media (pointer:coarse){.touch-controls:not([hidden]){display:flex}}
 @media(max-width:600px){#hud{left:8px;right:8px;top:8px;padding:7px 9px;gap:7px;font-size:11px}#tip{left:8px;right:8px;bottom:104px;font-size:12px}.panel{padding:17px 16px}}
+#gatePanel{width:min(380px,92vw);padding:16px 20px;border-radius:16px}#gatePanel h2{font-size:25px;margin-bottom:6px}#gatePanel p{font-size:14px;margin:8px 0 12px}#gatePanel button{margin-top:6px;padding:9px 15px}#hud{gap:9px;padding:7px 11px}#hud #key,#hud #goldLabel{white-space:nowrap;font-weight:600}
 </style>
 </head>
 <body>
 <canvas id="view" role="img" aria-label="The World Beyond 3D adventure. Use keyboard or touch controls to explore."></canvas>
-<div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div><span id="goldLabel">🪙 Gold <b id="coins">0</b></span> &nbsp; <span id="key"></span><br><button id="exitGame">Exit to worlds</button> </div>
+<div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div><span id="key">🔑 0</span><span id="goldLabel">🪙 <b id="coins">0</b></span><button id="exitGame">Exit</button></div>
 <div id="banner"></div>
 
 <div id="tip" aria-live="polite"></div>
@@ -239,7 +240,7 @@
 </div>
 
 <div id="relicRiddle" class="panel" role="dialog" aria-modal="true" hidden><div class="lesson-kicker">ROYAL SECRET · CODE TRIAL</div><h2 id="relicTitle">A hidden discovery</h2><p id="relicQuestion"></p><div id="relicAnswers" class="academy-grid"></div><p id="relicFeedback" aria-live="polite"></p><button id="relicClose" class="quiet">Leave it for now</button></div>
-<div id="gatePanel" class="panel" role="dialog" aria-modal="true" hidden><div class="lesson-kicker">ROYAL SEAL · TWO GOLDEN KEYS</div><h2>Ancient Gate</h2><p>The first key and the treasure-chest key are ready. Submit both keys to unlock the royal gate.</p><div class="gate-slots"><button id="slotOne" disabled>🔑 First key · Ready</button><button id="slotTwo" disabled>🔑 Chest key · Ready</button></div><p id="gateFeedback" aria-live="polite"></p><button id="gateSubmit" class="primary">Submit keys &amp; open gate</button><button id="gateClose" class="quiet">Not yet</button></div>
+<div id="gatePanel" class="panel" role="dialog" aria-modal="true" hidden><div class="lesson-kicker">ROYAL GATE</div><h2>One golden key. One way forward.</h2><p>Submit your key to open the door.</p><button id="gateSubmit" class="primary">Submit key</button><button id="gateClose" class="quiet">Close</button></div>
 
 <div id="puzzle" class="panel" role="dialog" aria-modal="true" hidden>
  <div class="lesson-kicker">REALM CHALLENGE · <span id="stageLabel">LEARN</span></div>
@@ -264,7 +265,7 @@
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 
 <script src="chambers.js"></script>
-<script type="module" src="game.js?v=20261216-two-key-lock-cinematic"></script>
+<script type="module" src="game.js?v=20261216-single-key-small-lock"></script>
 <script>
 
 (()=>{
