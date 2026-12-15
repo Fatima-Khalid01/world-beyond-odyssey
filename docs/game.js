@@ -438,18 +438,34 @@ function banner(title, text) {
   bannerTimer = setTimeout(() => $("banner").classList.remove("on"), 4200);
 }
 function openGate(i) { beep([392,523,659,784,988]);if(gateLocks[i])gateLocks[i].visible=false;banner(state.learning ? "Learning gate opened" : "The final royal gate opens", i+1 < N ? "The passage is open. Follow the path ahead." : "The gates swing wide. Follow the flower-lined path straight to the palace treasure."); }
+const GATE_COIN_COST=5;
 function showGatePanel(){
- if(!state.keys.has(state.solved)||!state.boxKeys.has(state.solved)||state.gatePanelChapter===state.solved)return;
+ if(state.learning||state.solved>=N||!state.keys.has(state.solved)||!state.boxKeys.has(state.solved)||state.gatePanelChapter===state.solved)return;
  state.open=true;state.gatePanelChapter=state.solved;
- state.submitted.add("hidden");state.submitted.add("box");
- $("slotOne").textContent="🔑 FIRST KEY · ACCEPTED";$("slotTwo").textContent="🔑 CHEST KEY · ACCEPTED";
+ $("slotOne").textContent="🔑 FIRST KEY · READY";$("slotTwo").textContent="🔑 CHEST KEY · READY";
  $("slotOne").disabled=true;$("slotTwo").disabled=true;
- $("gateFeedback").textContent="Both keys are turning in their separate locks…";
+ $("gateCoinCost").textContent=GATE_COIN_COST;
+ $("gateCoinHave").textContent=state.coins;
+ $("gateSubmit").disabled=state.coins<GATE_COIN_COST;
+ $("gateFeedback").textContent=state.coins>=GATE_COIN_COST
+   ?"Both keys are ready. Submit 5 gold coins to awaken the gate riddle."
+   :"Both keys are ready, but you need "+(GATE_COIN_COST-state.coins)+" more gold coin(s). Explore this realm and collect the glowing coins.";
+ $("gatePanel").hidden=false;
+}
+function submitGateOffer(){
+ if(state.gatePanelChapter!==state.solved||!state.keys.has(state.solved)||!state.boxKeys.has(state.solved))return;
+ if(state.coins<GATE_COIN_COST){$("gateFeedback").textContent="Not enough gold. Collect "+(GATE_COIN_COST-state.coins)+" more coin(s), then return here.";return;}
+ state.coins-=GATE_COIN_COST;
+ state.submitted.add("hidden");state.submitted.add("box");
+ $("gateCoinHave").textContent=state.coins;
+ $("gateFeedback").textContent="Offer accepted! Both keys and 5 gold coins have been placed into the royal lock. The riddle is awakening…";
  const lock=gateLocks[state.solved];
  if(lock){lock.children.forEach(o=>{if(o.material&&o.material.emissive)o.material.emissive.setHex(0x9b6418);});}
- beep([523,659,784,988]);$("gatePanel").hidden=false;
- setTimeout(()=>{if(state.gatePanelChapter!==state.solved)return;$("gatePanel").hidden=true;showTrial("gate",state.solved);},650);
+ $("gateSubmit").disabled=true;beep([523,659,784,988]);
+ const chapter=state.solved;
+ setTimeout(()=>{if(state.gatePanelChapter!==chapter||state.solved!==chapter)return;$("gatePanel").hidden=true;showTrial("gate",chapter);},850);
 }
+$("gateSubmit").onclick=submitGateOffer;
 
 function move(dt) {
   if (!state.playing || state.open) return;
@@ -540,7 +556,7 @@ function answerTrial(choice){
  const {stage,index,batRef}=pendingTrial;
  if(choice!==0){$("relicFeedback").textContent="Uh-oh! Not quite — try again.";wrongSound();return;}
   if(stage==="key"){state.keys.add(index);keyCollecting.set(index,performance.now());banner("First golden key collected!","The key's golden light is drawn into the royal seal. Follow its trail to the treasure chest.");beep([659,784,988,1318,1568]);}
-  else if(stage==="box"){state.boxKeys.add(index);const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-.9;b.lid.position.y=1.25;b.light.visible=false;b.halo.visible=false;b.spark.visible=false;banner("Treasure chest opened!","The second golden seal is yours.");beep([659,784,988,1318,1568]);}
+  else if(stage==="box"){state.boxKeys.add(index);const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-.9;b.lid.position.y=1.25;b.group.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshStandardMaterial({color:0xffc928,metalness:.86,roughness:.2,emissive:0x6b3c00,emissiveIntensity:.28});});b.light.visible=false;b.halo.visible=false;b.spark.visible=false;banner("Golden treasure chest opened!","The chest has turned to solid gold. Your second golden key is yours.");beep([659,784,988,1318,1568]);}
  else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The royal gates are swinging open…";beep([659,784,988,1318,1568]);const lock=gateLocks[index];if(lock)lock.visible=false;/* Keep the gate at ground level: the frame loop swings both leaves outward. */$("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();return;}
  else if(stage==="bat"&&batRef){batRef.active=false;batRef.group.visible=false;state.batsCleared=(state.batsCleared||0)+1;banner("One bat driven away!","Keep moving — the remaining bats are still guarding the path.");beep([740,520,360]);}
   else if(stage==="wheel"){const wheel=hazardWheels.find(h=>h.chapter===index);if(wheel){wheel.cleared=true;wheel.warningActive=false;wheel.rig.visible=false;}updateWheelWarning();banner("Iron wheel disabled!","You are exactly where you were. Keep walking towards the key.");beep([784,988,1318,1760]);}
@@ -563,7 +579,7 @@ function collect() {
      if(state.keys.has(i)&&state.boxKeys.has(i)&&nearGate()&&state.gatePanelChapter!==i)showGatePanel();
   }
   if (!state.learning) coins.forEach(c => {
-    if (c.m.visible && near(c.x, c.z, 1.1)) { c.m.visible = false; state.coins++; beep([988,1318], "triangle"); }
+    if (c.m.visible && near(c.x, c.z, 1.1)) { c.m.visible = false; state.coins++; beep([988,1318], "triangle"); if(!$("gatePanel").hidden){$("gateCoinHave").textContent=state.coins;$("gateSubmit").disabled=state.coins<GATE_COIN_COST;} }
   });
   const island = Math.floor(-(cam.z-0)/GAP);
   if (island >= 0 && island < N && !state.seen.has(island)) {
@@ -585,7 +601,7 @@ function hud() {
   $("count").textContent = `${state.solved}/${N}` + (state.save ? "" : " · practice");
   $("coins").textContent = state.coins;
   const goldLabel = $("goldLabel"); if (goldLabel) goldLabel.hidden = state.learning;
-  $("key").textContent = state.solved >= N ? "" : `Keys: ${state.keys.has(state.solved)?1:0}/2`;
+  $("key").textContent = state.solved >= N ? "" : `${state.keys.has(state.solved)?"🔑":"🔒"} ${state.boxKeys.has(state.solved)?"🔑":"🔒"}  Keys`;
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
   $("tip").textContent = !state.playing || state.open ? ""
