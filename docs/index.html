@@ -62,7 +62,7 @@
  .adventure-card{background:linear-gradient(145deg,#61417a88,#211b48aa);border-color:#d7b36d77}
  .path-button{font-weight:700!important;border:0!important;color:#10152b!important}
  .python-card .path-button{background:linear-gradient(100deg,#a8efc0,#54c6a0)!important}
- .go-card .path-button{background:linear-gradient(100deg,#9ee7ff,#7c9cff)!important}
+ .go-card .path-button{background:linear-gradient(100deg,#ffd2e9,#ee83bd)!important}
  .adventure-card button{background:linear-gradient(100deg,#e8c77e,#c58a58)!important;color:#24172c!important;border:0!important;font-weight:700!important}
  #learnFirst{background:linear-gradient(100deg,#d7b36d,#a875c9);color:#21152a;border:0;font-weight:700}
  #guest{background:linear-gradient(100deg,#637edc,#9566ce);border:0;font-weight:700}
@@ -115,17 +115,17 @@
 
 
 <div id="start" class="panel">
- <div class="start-mark" aria-hidden="true">✦ 📜 ✦</div><h2>The World Beyond</h2>
+ <div class="start-mark" aria-hidden="true">✧ 🏰 ✧</div><h2>The World Beyond</h2>
  <p>One beautiful 3D universe. Two ways to master code. One unforgettable adventure.</p>
  <p id="loading">Building the world...</p>
  <div class="start-choices">
   <section class="choice-card language-card python-card"><div class="choice-art">🌿 🐍 ✨</div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button" disabled>Learning Path</button><button id="pythonChallenge" class="secondary-path" disabled>Challenge Path</button></section>
-  <section class="choice-card language-card go-card"><div class="choice-art">💗 🏰 🌸</div><h3>Go · Pink Palace</h3><p>Enter a dreamy royal kingdom of pink castles, rose gardens, crystal fountains and magical palace bridges. Learn Go or take its challenges.</p><button id="goStart" class="path-button" disabled>Learning Path</button><button id="goChallenge" class="secondary-path" disabled>Challenge Path</button></section>
-  <section class="choice-card adventure-card"><div class="choice-art">🗝️ 🏰 🌊</div><h3>Adventure Mode</h3><p>Explore the same 3D universe, discover hidden islands, solve mysteries and collect treasure.</p><button id="guest" disabled>Enter Adventure</button></section>
+  <section class="choice-card language-card go-card"><div class="choice-art">💗 🏰 🌸</div><h3>Go · Pink Palace</h3><p>Enter a completely different pink royal kingdom with grand palace towers, rose gardens, fountains and crystal halls. Learn Go or take its challenges.</p><button id="goStart" class="path-button" disabled>Learning Path</button><button id="goChallenge" class="secondary-path" disabled>Challenge Path</button></section>
+  
  </div>
- <p><small>Choose Python or Go inside this same game, or explore freely in Adventure Mode.</small></p>
+ <p><small>Choose a language, then enter its Learning Path or Challenge Path.</small></p>
  <input id="addr" hidden placeholder="g1..." autocomplete="off"><p id="startMsg" hidden></p><button id="enter" hidden disabled>Enter and save my progress</button>
- <p><small>W A S D / arrows to move · Drag to look · Shift to run · E to interact · H for a hidden-key clue · Esc to go back.</small></p>
+ <p><small>W A S D / arrows to move · Drag to look · Shift to run · E to interact · A to accept a key · H for a clue · Esc to go back.</small></p>
 </div>
 
 <div id="difficulty" class="panel" hidden><h2>Choose Your Challenge</h2><p>Pick the difficulty for your coding adventure.</p><button id="beginnerChallenge" class="primary">🌷 Beginner</button><button id="advancedChallenge" class="primary">💎 Adventurous</button><br><button id="difficultyClose" class="quiet">Back</button></div>
@@ -140,7 +140,9 @@
  <div class="win-actions"><button id="again">Play again</button><button id="exitWin">Back to worlds</button></div>
 </div>
 
-<div id="gatePanel" class="panel" hidden><h2>Ancient Gate</h2><p>Two seals are needed to open this passage.</p><div class="gate-slots"><button id="slotOne">✧ Submit hidden key</button><button id="slotTwo">✧ Submit code key</button></div><p id="gateFeedback"></p><button id="gateClose" class="quiet">Back to world</button></div>
+<div id="interactionPanel" class="panel" hidden><h2 id="interactionTitle">Golden Key</h2><p id="interactionText"></p><button id="acceptInteraction" class="primary">A · Accept</button><button id="cancelInteraction" class="quiet">Back</button></div>
+
+<div id="gatePanel" class="panel" hidden><h2>Ancient Gate</h2><p>Two seals are needed to open this passage.</p><div class="gate-slots"><button id="slotOne">✧ Submit golden key</button><button id="slotTwo">✧ Submit box key</button></div><p id="gateFeedback"></p><button id="gateClose" class="quiet">Back to world</button></div>
 
 <div id="puzzle" class="panel" hidden>
  <div class="lesson-kicker">REALM CHALLENGE · <span id="stageLabel">LEARN</span></div>
