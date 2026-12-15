@@ -452,9 +452,30 @@ function makeRoyalKey(){
  const toothB=new THREE.Mesh(new THREE.BoxGeometry(.13,.07,.075),darkGold);toothB.position.set(-.025,-.22,0);key.add(toothB);
  const glint=new THREE.PointLight(0xffd36b,.55,2.2);glint.position.set(0,.28,.2);key.add(glint);key.scale.setScalar(.56);return key;
 }
+function celebrateGate(chapter){
+ const z=gateZ(chapter)+.42,group=new THREE.Group();scene.add(group);
+ const rings=[];
+ for(let i=0;i<2;i++){
+  const material=new THREE.MeshBasicMaterial({color:i===0?0xffd34e:0xfff2a6,transparent:true,opacity:.95,depthWrite:false});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(i===0?.72:1.08,.055,7,36),material);
+  ring.position.set(0,2.8+i*.08,0);group.add(ring);rings.push(ring);
+ }
+ const count=24,positions=new Float32Array(count*3),velocities=[];
+ for(let i=0;i<count;i++){
+  positions[i*3]=(Math.random()-.5)*.35;positions[i*3+1]=2.8+(Math.random()-.5)*.35;positions[i*3+2]=0;
+  const angle=i/count*Math.PI*2,speed=2.2+Math.random()*2.5;
+  velocities.push(new THREE.Vector3(Math.cos(angle)*speed,.7+Math.random()*2.4,Math.sin(angle)*speed*.22));
+ }
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+ const material=new THREE.PointsMaterial({color:0xffdf63,size:.19,transparent:true,opacity:1,depthWrite:false});
+ const sparks=new THREE.Points(geometry,material);group.add(sparks);
+ const flash=new THREE.PointLight(0xffd34e,3.2,13);flash.position.set(0,2.8,.4);group.add(flash);
+ group.position.z=z;
+ gateCelebrations.push({group,rings,geometry,positions,velocities,material,flash,started:performance.now()});
+}
 function finishGateUnlock(anim){
  if(!anim||anim.finished)return;anim.finished=true;clearTimeout(anim.fallbackTimer);
- anim.keys.forEach(k=>scene.remove(k.mesh));anim.lock.visible=false;
+ anim.keys.forEach(k=>scene.remove(k.mesh));anim.lock.visible=false;celebrateGate(anim.chapter);
  const index=gateUnlockAnimations.indexOf(anim);if(index>=0)gateUnlockAnimations.splice(index,1);
  state.open=false;state.gatePanelChapter=-1;
  advance();
@@ -844,6 +865,18 @@ function frame(t) {
     anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.22*(1-eased)+(p>.76?side*((p-.76)/.24)*.06:0);mesh.rotation.y=Math.sin(p*Math.PI)*.12;});
     if(p>=1){const lift=Math.min(1,(elapsed-anim.duration)/430),shackle=anim.lock.children[0],inner=anim.lock.children[1];shackle.position.y=.53+lift*.48;shackle.rotation.z=lift*.18;inner.position.y=.53+lift*.48;inner.rotation.z=lift*.18;}
     if(elapsed>anim.duration+650)finishGateUnlock(anim);
+  }
+  for(let ci=gateCelebrations.length-1;ci>=0;ci--){
+    const fx=gateCelebrations[ci],elapsed=(t-fx.started)/1000,p=Math.min(1,elapsed/1.15);
+    fx.rings.forEach((ring,i)=>{ring.scale.setScalar(1+p*(3.2+i*.65));ring.material.opacity=(1-p)*.92;});
+    for(let i=0;i<fx.velocities.length;i++){
+      const v=fx.velocities[i],k=i*3;
+      fx.positions[k]=v.x*elapsed;
+      fx.positions[k+1]=2.8+v.y*elapsed-2.2*elapsed*elapsed;
+      fx.positions[k+2]=v.z*elapsed;
+    }
+    fx.geometry.attributes.position.needsUpdate=true;fx.material.opacity=1-p;fx.flash.intensity=3.2*(1-p);
+    if(p>=1){scene.remove(fx.group);fx.geometry.dispose();fx.material.dispose();fx.rings.forEach(r=>r.material.dispose());gateCelebrations.splice(ci,1);}
   }
   gates.forEach((g,i)=>{
     const target=i<state.solved?1:0;
