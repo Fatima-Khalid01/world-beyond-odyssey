@@ -180,14 +180,27 @@
 .ls-feedback{min-height:26px;color:#e9ce91;font-size:13px}.ls-reward{padding:20px;text-align:center;background:#c4a35a16;border:1px solid #c9ab6c77;border-radius:16px;color:#f6e7c7;margin-top:12px}.ls-reward strong{display:block;font-size:24px;margin:8px}
 .ls-lesson-actions{display:flex;justify-content:space-between;gap:12px;margin-top:20px}.ls-primary{border:0;border-radius:12px;padding:13px 19px;background:linear-gradient(110deg,#d5b16a,#f0d9a3);color:#29251e;font-weight:800;cursor:pointer}.ls-primary:disabled{opacity:.4;cursor:not-allowed}.ls-secondary{border:1px solid #ffffff35;border-radius:12px;padding:12px 17px;background:#ffffff0b;color:#eee5d4;cursor:pointer}
 @media(max-width:700px){.ls-shell{padding:14px}.ls-map-hero{display:block}.ls-map-stats{margin:12px 0}.ls-world-map{height:720px}.ls-location{width:94px}.ls-landmark{width:60px}.ls-landmark span{font-size:32px}.ls-location-label{font-size:9px}.ls-lesson-screen{padding:10px}.ls-lesson-head,.ls-lesson-body{padding:19px}.ls-answer-grid{grid-template-columns:1fr}}
+
+/* Touch controls appear only on touch-first devices while the adventure is active. */
+.touch-controls{position:fixed;left:14px;right:14px;bottom:16px;z-index:24;display:none;align-items:flex-end;justify-content:space-between;pointer-events:none;user-select:none}
+.touch-pad{display:grid;gap:5px;justify-items:center}.touch-pad>div{display:flex;gap:5px}
+.touch-controls button{width:49px;height:49px;border:1px solid #f1d49a88;border-radius:15px;background:linear-gradient(145deg,#2a2348e8,#0e0b26e8);color:#fff0cb;font-size:19px;font-weight:800;box-shadow:0 5px 18px #0008;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
+.touch-controls .touch-run{width:68px;height:68px;border-radius:50%;background:linear-gradient(145deg,#a66b36,#5a2d38);font-size:13px;letter-spacing:.08em}
+.touch-controls button:active{transform:scale(.94);background:#8b5b48}
+@media (pointer:coarse){.touch-controls:not([hidden]){display:flex}}
+@media(max-width:600px){#hud{left:8px;right:8px;top:8px;padding:7px 9px;gap:7px;font-size:11px}#tip{left:8px;right:8px;bottom:104px;font-size:12px}.panel{padding:17px 16px}}
 </style>
 </head>
 <body>
-<canvas id="view"></canvas>
+<canvas id="view" role="img" aria-label="The World Beyond 3D adventure. Use keyboard or touch controls to explore."></canvas>
 <div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div><span id="goldLabel">Gold <b id="coins">0</b></span> &nbsp; <span id="key"></span><br><button id="exitGame">Exit to worlds</button> </div>
 <div id="banner"></div>
 
-<div id="tip"></div>
+<div id="tip" aria-live="polite"></div>
+<div id="touchControls" class="touch-controls" hidden aria-label="Touch movement controls">
+ <div class="touch-pad"><button type="button" data-key="KeyW" aria-label="Move forward">▲</button><div><button type="button" data-key="KeyA" aria-label="Move left">◀</button><button type="button" data-key="KeyS" aria-label="Move backward">▼</button><button type="button" data-key="KeyD" aria-label="Move right">▶</button></div></div>
+ <button type="button" class="touch-run" data-key="ShiftLeft" aria-label="Run">RUN</button>
+</div>
 
 
 <div id="start" class="panel">
@@ -213,9 +226,9 @@
   </div>
  </div>
 </section>
-<div id="difficulty" class="panel" hidden><h2>Choose Your Challenge</h2><p>Pick the difficulty for your coding adventure.</p><button id="beginnerChallenge" class="primary">🌷 Beginner</button><button id="advancedChallenge" class="primary">💎 Adventurous</button><br><button id="difficultyClose" class="quiet">Back</button></div>
+<div id="difficulty" class="panel" role="dialog" aria-modal="true" hidden><h2>Choose Your Challenge</h2><p>Pick the difficulty for your coding adventure.</p><button id="beginnerChallenge" class="primary">🌷 Beginner</button><button id="advancedChallenge" class="primary">💎 Adventurous</button><br><button id="difficultyClose" class="quiet">Back</button></div>
 
-<div id="win" class="panel" hidden>
+<div id="win" class="panel" role="dialog" aria-modal="true" hidden>
  <div class="treasure-art" aria-hidden="true">✧ 💎 ✧</div>
  <h2>The World Beyond is yours</h2>
  <p><b>THE TREASURE HAS BEEN FOUND</b></p>
@@ -225,10 +238,10 @@
  <div class="win-actions"><button id="skyJourney" class="primary">✦ Ascend to the Sky Citadel</button><button id="again">Play again</button><button id="exitWin">Back to worlds</button></div>
 </div>
 
-<div id="relicRiddle" class="panel" hidden><div class="lesson-kicker">ROYAL SECRET · CODE TRIAL</div><h2 id="relicTitle">A hidden discovery</h2><p id="relicQuestion"></p><div id="relicAnswers" class="academy-grid"></div><p id="relicFeedback" aria-live="polite"></p><button id="relicClose" class="quiet">Leave it for now</button></div>
-<div id="gatePanel" class="panel" hidden><div class="lesson-kicker">TWIN LOCKS · AUTO KEY ACCEPTANCE</div><h2>Ancient Gate</h2><p>Your first key and chest key are accepted automatically into their separate locks.</p><div class="gate-slots"><button id="slotOne" disabled>🔒 First lock</button><button id="slotTwo" disabled>🔒 Second lock</button></div><p id="gateFeedback" aria-live="polite"></p><button id="gateClose" class="quiet">Back to world</button></div>
+<div id="relicRiddle" class="panel" role="dialog" aria-modal="true" hidden><div class="lesson-kicker">ROYAL SECRET · CODE TRIAL</div><h2 id="relicTitle">A hidden discovery</h2><p id="relicQuestion"></p><div id="relicAnswers" class="academy-grid"></div><p id="relicFeedback" aria-live="polite"></p><button id="relicClose" class="quiet">Leave it for now</button></div>
+<div id="gatePanel" class="panel" role="dialog" aria-modal="true" hidden><div class="lesson-kicker">TWIN LOCKS · AUTO KEY ACCEPTANCE</div><h2>Ancient Gate</h2><p>Your first key and chest key are accepted automatically into their separate locks.</p><div class="gate-slots"><button id="slotOne" disabled>🔒 First lock</button><button id="slotTwo" disabled>🔒 Second lock</button></div><p id="gateFeedback" aria-live="polite"></p><button id="gateClose" class="quiet">Back to world</button></div>
 
-<div id="puzzle" class="panel" hidden>
+<div id="puzzle" class="panel" role="dialog" aria-modal="true" hidden>
  <div class="lesson-kicker">REALM CHALLENGE · <span id="stageLabel">LEARN</span></div>
  <h2 id="title"></h2>
  <section id="learnStage">
