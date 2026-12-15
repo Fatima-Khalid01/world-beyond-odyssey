@@ -96,6 +96,7 @@ function beam(x, z, c, h = 9) {
     { color: c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), x, h/2, z);
 }
 const gates = [], keyItems = [], keyBoxes = [], coins = [], spin = [], flames = [], learningScrolls = [];
+const palaceDoors = []; let palaceDoorProgress = 0, palaceDoorTarget = 0, palaceBlocker = -1;
 const pythonRealmDecor = [], goRealmDecor = [], pythonCommonDecor = [];
 let treasureGlow;
 const GROUND = [0x4f8f6a, 0x5ea35c, 0x8a8f74, 0x3f7d5c, 0x9a8570, 0x6d78a8, 0x8a6f96, 0x7b7fa8];
@@ -207,32 +208,77 @@ function buildIsland(i) {
   const vaultGlow=new THREE.PointLight(0xffcf75,2.8,22);vaultGlow.position.set(0,3,mid-20);interior.add(vaultGlow);
 }
 
-function buildHall() {                     // the great hall behind the last gate
-  island(0, 0, END+8, 24, 20, 0x8a7ea6);
-  const W = 4, sizeBox = new THREE.Box3().setFromObject(models.wall);
-  const wh = W * (sizeBox.max.y - sizeBox.min.y) / (sizeBox.max.x - sizeBox.min.x);
-  const wallAt = (name, x, z, rot) => place(name, x, 0, z, wh, rot);
-  for (let k = -2; k <= 2; k++) {
-    wallAt(k ? "wall_archedwindow_open" : "wall", k*W, END-8, 0);
-    if (k) wallAt(Math.abs(k) === 1 ? "wall_archedwindow_open" : "wall", k*W, END+14, 0);
+function buildHall() {
+  // Grand walk-in Go palace: animated entrance, marble gallery, side alcoves and rear vault.
+  const frontZ=END+16, backZ=END-48, midZ=(frontZ+backZ)/2;
+  const stone=new THREE.MeshStandardMaterial({color:0xc6c0b2,roughness:.82});
+  const marble=new THREE.MeshStandardMaterial({color:0xe5ddca,roughness:.38});
+  const brass=new THREE.MeshStandardMaterial({color:0xc59a54,metalness:.68,roughness:.28});
+  const wine=new THREE.MeshStandardMaterial({color:0x572b40,roughness:.9});
+  const floor=add(new THREE.BoxGeometry(30,.38,frontZ-backZ),stone,0,-.2,midZ);floor.receiveShadow=true;
+  const inset=add(new THREE.BoxGeometry(24,.045,frontZ-backZ-3),marble,0,.02,midZ);inset.receiveShadow=true;
+  add(new THREE.BoxGeometry(5.8,.06,frontZ-backZ-5),wine,0,.075,midZ);
+  for(const x of [-3.05,3.05]) add(new THREE.BoxGeometry(.08,.025,frontZ-backZ-5),brass,x,.12,midZ);
+  for(let z=frontZ-5;z>backZ+3;z-=4) for(const x of [-11,11]) add(new THREE.BoxGeometry(2,.035,.07),brass,x,.06,z);
+  const wallAt=(name,x,z,rot=0)=>place(name,x,0,z,6.8,rot);
+  // Entrance wall has a real central arch opening; the moving leaves sit inside it.
+  wallAt("wall",-12,frontZ);wallAt("wall",-8,frontZ);wallAt("wall_doorway",0,frontZ);wallAt("wall",8,frontZ);wallAt("wall",12,frontZ);
+  // Continuous side galleries with arched windows, imported torches and royal banners.
+  for(const side of [-1,1]) {
+    for(let z=frontZ-4;z>=backZ+2;z-=4) wallAt("wall_archedwindow_open",side*14,z,Math.PI/2);
+    for(let z=frontZ-10;z>backZ+8;z-=13) {
+      place("torch_lit",side*12.9,2.1,z,1.8,side*Math.PI/2);
+      place("banner_red",side*13.05,2.7,z-2,3,side*Math.PI/2);
+      const flame=add(new THREE.SphereGeometry(.13,10,8),glow(0xffb45e),side*12.6,3.5,z);flames.push(flame);
+      const lamp=new THREE.PointLight(0xffb45e,1.25,14);lamp.position.set(side*11.8,3.3,z);scene.add(lamp);
+    }
   }
-  for (let k = 0; k < 5; k++) for (const s of [-1,1]) wallAt(k%2 ? "wall_archedwindow_open" : "wall", s*10, END-6+k*W+0.5, Math.PI/2);
-  for (let x = -10; x <= 10; x += 2.5) solids.push([x, END-8, 1.6]);
-  for (let k = 0; k <= 9; k++) for (const s of [-1,1]) solids.push([s*10, END-8+k*2.4, 1.3]);
-  for (let k = 0; k < 4; k++) for (const s of [-1,1]) {
-    prop("pillar_decorated", s*5.5, END-3+k*4.6, wh, 0, 1);
-    place("torch_lit", s*8.8, 1.4, END-3+k*4.6, 1.3);
-    flames.push(add(new THREE.SphereGeometry(0.14, 8, 6), glow(0xffb45a), s*8.8, 2.8, END-3+k*4.6));
-    if (k < 3) place(k%2 ? "banner_blue" : "banner_red", s*9.5, 1.8, END-.5+k*4.6, 2.4, -s*Math.PI/2);
+  // Far wall opens into a second, darker vault room.
+  wallAt("wall",-12,backZ);wallAt("wall",-8,backZ);wallAt("wall_doorway",0,backZ);wallAt("wall",8,backZ);wallAt("wall",12,backZ);
+  // Twin heavy gates with raised bronze panels and animated hinges.
+  for(const side of [-1,1]) {
+    const hinge=new THREE.Group();hinge.position.set(side*3.5,0,frontZ-.18);scene.add(hinge);
+    const leaf=new THREE.Group();hinge.add(leaf);
+    const cx=side<0?1.72:-1.72;
+    const panel=add(new THREE.BoxGeometry(3.45,6.15,.42),new THREE.MeshStandardMaterial({color:0x56313a,roughness:.58}),cx,3.08,0,leaf);panel.castShadow=true;
+    for(const y of [.25,5.9]) add(new THREE.BoxGeometry(3.5,.15,.55),brass,cx,y,0,leaf);
+    for(const x of [cx-1.62,cx+1.62]) add(new THREE.BoxGeometry(.13,6,.55),brass,x,3.08,0,leaf);
+    for(const y of [1.35,3.05,4.75]) {
+      const disk=add(new THREE.CylinderGeometry(.32,.32,.1,16),brass,cx,y,.27,leaf);disk.rotation.x=Math.PI/2;
+      add(new THREE.SphereGeometry(.13,12,10),new THREE.MeshStandardMaterial({color:0xf0c879,metalness:.4,roughness:.22,emissive:0x48270d}),cx,y,.36,leaf);
+    }
+    palaceDoors.push({hinge,side});
   }
-  for (const s of [-1,1]) { prop("table_long_decorated_A", s*7.6, END+4, 1.2, Math.PI/2, 1.8); prop("coin_stack_large", s*2.8, END-6, 1, s, 0.8); }
-  prop("chest_gold", 0, END-5.5, 2.2, 0, 1.4);
-  treasureGlow = new THREE.PointLight(0xffd76a, 0, 30);
-  treasureGlow.position.set(0, 4, END-5.5);
-  scene.add(treasureGlow);
-  beam(0, END-5.5, 0xffd76a, 14);
-  place("building_castle_blue", 0, -2, END-26, 24);
-  for (const s of [-1,1]) place("building_tower_B_blue", s*17, -1, END-12, 17);
+  palaceBlocker=solids.length;solids.push([0,frontZ+1,3.25]);
+  // Imported furniture and real 3D props make the side galleries feel inhabited.
+  for(const side of [-1,1]) for(let z=frontZ-13;z>backZ+12;z-=16) {
+    place("shelf_large",side*10.8,0,z,3.4,side*Math.PI/2);
+    place("table_long_decorated_A",side*8.2,0,z-3,1.35,side*Math.PI/2);
+    place("candle_triple",side*8.2,.9,z-3,1);
+    place("coin_stack_large",side*9.7,0,z+1.5,.8,0);
+  }
+  // The final treasure dais is deep inside the hall, not blocking the entrance.
+  add(new THREE.BoxGeometry(13,.55,10),stone,0,.25,backZ+12);
+  add(new THREE.BoxGeometry(12.5,.12,9.5),marble,0,.58,backZ+12);
+  for(const x of [-5.9,5.9]) add(new THREE.BoxGeometry(.12,.12,9.5),brass,x,.66,backZ+12);
+  place("table_long_decorated_A",-6.2,.65,backZ+15,1.45,Math.PI/2);
+  place("chest_gold",0,.68,backZ+10,3);
+  place("coin_stack_large",4.4,.68,backZ+13,1.1);
+  place("candle_triple",-4.6,.68,backZ+9,1.15);
+  treasureGlow=new THREE.PointLight(0xffd76a,2.8,28);treasureGlow.position.set(0,4.2,backZ+10);scene.add(treasureGlow);
+  beam(0,backZ+10,0xffd76a,18);
+  // The rear doorway reveals a smaller secret vault with another chest and warm light.
+  add(new THREE.BoxGeometry(17,.22,18),stone,0,-.12,backZ-9);
+  add(new THREE.BoxGeometry(5,.05,12),wine,0,.03,backZ-9);
+  for(const side of [-1,1]) {wallAt("wall_archedwindow_open",side*8.5,backZ-8,Math.PI/2);place("torch_lit",side*7.2,2,backZ-8,1.7,side*Math.PI/2);place("banner_red",side*7.1,2.4,backZ-12,2.8,side*Math.PI/2);}
+  place("chest_gold",0,0,backZ-13,2.5);
+  const vaultLight=new THREE.PointLight(0xffd17a,1.8,16);vaultLight.position.set(0,3,backZ-13);scene.add(vaultLight);
+  // Exterior silhouette uses the warm red-roof Go models, never the blue Python buildings.
+  place("building_castle_red",0,-1,backZ-27,29);
+  for(const side of [-1,1]) place("building_tower_A_red",side*19,-1,backZ-13,18);
+  // Perimeter collision only: the central arch stays open once the doors swing wide.
+  for(const side of [-1,1]) for(let z=frontZ-3;z>=backZ-16;z-=3.8) solids.push([side*14,z,1.35]);
+  for(const x of [-12,-8,8,12]) {solids.push([x,frontZ,1.4]);solids.push([x,backZ,1.4]);}
 }
 
 
@@ -332,6 +378,7 @@ function submitGateKey(which){
  $(which==="hidden"?"slotOne":"slotTwo").textContent="✓ "+(which==="hidden"?"Golden":"Box")+" key submitted";
  $(which==="hidden"?"slotOne":"slotTwo").disabled=true;
  if(state.submitted.has("hidden")&&state.submitted.has("box")){
+   if(state.solved===N-1) palaceDoorTarget=1;
    $("gateFeedback").textContent="Both seals resonate… the gate is opening!";
    beep([392,494,587,784,988,1174]);
    const gate=gates[state.solved]; if(gate){gate.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=0.04;});gate.position.y=-7;}
@@ -398,7 +445,7 @@ function collect() {
     state.seen.add(island);
     banner(`Chapter ${island+1}: ${CHAMBERS[island].name}`, state.learning ? "Find the glowing lesson scroll." : "Explore carefully. Press H if you need a clue to the hidden key.");
   }
-  if (!state.won && state.solved === N && near(0, END-5.5, 3)) {
+  if (!state.won && state.solved === N && near(0, END-38, 3)) {
     state.won = true; if(!state.learning) state.coins += 100; beep([523,659,784,1047,1319]);
     if(state.learning){$("win").querySelector("h2").textContent="Learning path complete";$("win").querySelectorAll("p")[0].textContent="YOU MASTERED THE WORLD BEYOND";$("win").querySelectorAll("p")[1].textContent="You explored the ${state.language.toUpperCase()} learning path and completed its programming challenges.";$("winGoldLine").hidden=true;}else{$("win").querySelector("h2").textContent="The World Beyond is yours";$("winGoldLine").hidden=false;}
     $("score").textContent = state.coins; $("win").hidden = false; state.open = true;
@@ -623,6 +670,9 @@ function frame(t) {
   moon.position.set(cam.x-110, 110, cam.z-300);
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
   gates.forEach((g, i) => g.position.y = Math.max(-7, i < state.solved ? g.position.y - dt*4 : 0));
+  palaceDoorProgress += (palaceDoorTarget-palaceDoorProgress)*Math.min(1,dt*1.25);
+  palaceDoors.forEach(({hinge,side})=>{hinge.rotation.y=side*palaceDoorProgress*1.48;});
+  if(palaceBlocker>=0) solids[palaceBlocker][0]=palaceDoorProgress>.86?1000:0;
   keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&!state.boxKeys.has(i);});
   keyItems.forEach((k, i) => {
     k.key.visible = !state.learning && i === state.solved && !state.keys.has(i);
