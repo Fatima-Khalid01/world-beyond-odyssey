@@ -53,8 +53,12 @@
  .language-card:after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;right:-55px;top:-70px;filter:blur(2px);opacity:.24;pointer-events:none}
  .python-card{border-color:#8ed7a766;background:linear-gradient(145deg,#245b4c88,#132c3caa)}
  .python-card:after{background:#83ffc2;box-shadow:0 0 70px 35px #83ffc2}
- .go-card{border-color:#85caff77;background:linear-gradient(145deg,#243c70aa,#21143faa)}
- .go-card:after{background:#79dfff;box-shadow:0 0 70px 35px #79dfff}
+ .go-card{border-color:#f6acd477;background:linear-gradient(145deg,#9b4d83aa,#4b245faa)}
+ .go-card:after{background:#ffb8df;box-shadow:0 0 70px 35px #ffb8df}
+ .go-card .path-button{background:linear-gradient(100deg,#ffd2e9,#ee83bd)!important}
+ .choice-card .secondary-path{width:100%;margin:7px 0 0;background:#ffffff12;border:1px solid #ffffff35;font-size:13px}
+ #difficulty{z-index:5;text-align:center;width:min(500px,94vw);background:radial-gradient(ellipse at 50% 0%,#7c426c,#291638 65%,#100a20);border-color:#ffb8df88}
+ #difficulty button{min-width:180px}
  .adventure-card{background:linear-gradient(145deg,#61417a88,#211b48aa);border-color:#d7b36d77}
  .path-button{font-weight:700!important;border:0!important;color:#10152b!important}
  .python-card .path-button{background:linear-gradient(100deg,#a8efc0,#54c6a0)!important}
@@ -115,14 +119,16 @@
  <p>One beautiful 3D universe. Two ways to master code. One unforgettable adventure.</p>
  <p id="loading">Building the world...</p>
  <div class="start-choices">
-  <section class="choice-card language-card python-card"><div class="choice-art">🌿 🐍 ✨</div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button" disabled>Begin Python Journey</button></section>
-  <section class="choice-card language-card go-card"><div class="choice-art">💎 ⚙️ 🌌</div><h3>Go Path</h3><p>Explore the Crystal Citadel. Master Go with logic trials, code puzzles and gates that unlock as you learn.</p><button id="goStart" class="path-button" disabled>Begin Go Journey</button></section>
+  <section class="choice-card language-card python-card"><div class="choice-art">🌿 🐍 ✨</div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button" disabled>Learning Path</button><button id="pythonChallenge" class="secondary-path" disabled>Challenge Path</button></section>
+  <section class="choice-card language-card go-card"><div class="choice-art">💗 🏰 🌸</div><h3>Go · Pink Palace</h3><p>Enter a dreamy royal kingdom of pink castles, rose gardens, crystal fountains and magical palace bridges. Learn Go or take its challenges.</p><button id="goStart" class="path-button" disabled>Learning Path</button><button id="goChallenge" class="secondary-path" disabled>Challenge Path</button></section>
   <section class="choice-card adventure-card"><div class="choice-art">🗝️ 🏰 🌊</div><h3>Adventure Mode</h3><p>Explore the same 3D universe, discover hidden islands, solve mysteries and collect treasure.</p><button id="guest" disabled>Enter Adventure</button></section>
  </div>
  <p><small>Choose Python or Go inside this same game, or explore freely in Adventure Mode.</small></p>
  <input id="addr" hidden placeholder="g1..." autocomplete="off"><p id="startMsg" hidden></p><button id="enter" hidden disabled>Enter and save my progress</button>
  <p><small>W A S D / arrows to move · Drag to look · Shift to run · E to interact · H for a hidden-key clue · Esc to go back.</small></p>
 </div>
+
+<div id="difficulty" class="panel" hidden><h2>Choose Your Challenge</h2><p>Pick the difficulty for your coding adventure.</p><button id="beginnerChallenge" class="primary">🌷 Beginner</button><button id="advancedChallenge" class="primary">💎 Adventurous</button><br><button id="difficultyClose" class="quiet">Back</button></div>
 
 <div id="win" class="panel" hidden>
  <div class="treasure-art" aria-hidden="true">✧ 💎 ✧</div>
