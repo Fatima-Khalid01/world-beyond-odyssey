@@ -95,7 +95,7 @@ function beam(x, z, c, h = 9) {
     { color: c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), x, h/2, z);
 }
 const gates = [], keyItems = [], keyBoxes = [], coins = [], spin = [], flames = [], learningScrolls = [];
-const pythonRealmDecor = [], goRealmDecor = [];
+const pythonRealmDecor = [], goRealmDecor = [], pythonCommonDecor = [];
 let treasureGlow;
 const GROUND = [0x4f8f6a, 0x5ea35c, 0x8a8f74, 0x3f7d5c, 0x9a8570, 0x6d78a8, 0x8a6f96, 0x7b7fa8];
 
@@ -139,8 +139,9 @@ function buildIsland(i) {
     const m = new THREE.Group(); m.position.set(x, 0.9, cz); scene.add(m);
     const face = place("coin", 0, 0, 0, 0.1, 0, m); face.rotation.x = Math.PI/2; face.position.set(0, 0, 0); spin.push(m); coins.push({ x, z: cz, m });
   }
-  // theme of each island
-  const T = (name, x, dz, h, rot = 0, r = 1) => prop(name, x, z+dz, h, rot, r);
+  // Shared legacy scenery belongs to Python; Go gets its own palace architecture.
+  const commonDecor=new THREE.Group();scene.add(commonDecor);pythonCommonDecor.push(commonDecor);
+  const T = (name, x, dz, h, rot = 0, r = 1) => {solids.push([x,z+dz,r]);return place(name,x,0,z+dz,h,rot,commonDecor);};
   if (i === 0) { T("building_home_A_blue",-9,19,4,0.8,1.8); T("building_well_blue",9,16,2.6,0,1.3); T("building_windmill_blue",9.3,6,6.5,-0.9,1.6); }
   if (i === 1) for (let k = 0; k < 12; k++) T(k%3 ? "tree_single_A" : "tree_single_B", (k%2?1:-1)*(6+rnd(k)*4.4), 3+k*1.8, 3+rnd(k+7)*2, k, 0.6);
   if (i === 2) for (let k = 0; k < 4; k++) for (const s of [-1,1]) { T("pillar_decorated", s*5.6, 5+k*5, 4.2, 0, 0.9); if (k%2) place("banner_red", s*5.6, 1.6, z+5.9+k*5, 2.2); }
@@ -477,6 +478,7 @@ function start() {
 function setRealm(language){
  state.language=language;
  pythonRealmDecor.forEach(g=>g.visible=language==="python");
+ pythonCommonDecor.forEach(g=>g.visible=language==="python");
  goRealmDecor.forEach(g=>g.visible=language==="go");
  realmPaletteMeshes.forEach(({mesh,original})=>mesh.material.color.set(language==="go"?0xe6a4c9:original));
  scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){
