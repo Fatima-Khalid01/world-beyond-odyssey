@@ -94,6 +94,7 @@ function beam(x, z, c, h = 9) {           // soft pillar of light marking a key 
 }
 
 const gates = [], keyItems = [], coins = [], spin = [], flames = [], learningScrolls = [];
+const pythonRealmDecor = [], goRealmDecor = [];
 let treasureGlow;
 const GROUND = [0x4f8f6a, 0x5ea35c, 0x8a8f74, 0x3f7d5c, 0x9a8570, 0x6d78a8, 0x8a6f96, 0x7b7fa8];
 
@@ -143,8 +144,8 @@ function buildIsland(i) {
   for (let k = 0; k < 8; k++) place(k%2 ? "rock_single_A" : "trees_B_small", (k%2?1:-1)*(10.4+rnd(i*9+k)), 0, z+2+k*3, k%2 ? 1 : 2.4, k);
 
   // Two genuinely different realm sets are built once, then toggled by the selected path.
-  const grove = new THREE.Group(); scene.add(grove); pythonRealmDecor.push(grove);
-  const palace = new THREE.Group(); scene.add(palace); goRealmDecor.push(palace);
+  const grove = new THREE.Group(); grove.visible = false; scene.add(grove); pythonRealmDecor.push(grove);
+  const palace = new THREE.Group(); palace.visible = false; scene.add(palace); goRealmDecor.push(palace);
   for(let k=0;k<7;k++){
     const side=k%2?1:-1, px=side*(5.8+(k%3)*1.1), pz=z+4+k*3.1;
     place(k%2?"tree_single_A":"tree_single_B",px,0,pz,4.5+(k%3),k*.7,grove);
@@ -408,7 +409,7 @@ function start() {
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
 }
 function startLearning(language){
-  state.language=language; state.learning=true; state.solved=0; state.learned.clear();
+  state.language=language; pythonRealmDecor.forEach(g=>g.visible=language==="python"); goRealmDecor.forEach(g=>g.visible=language==="go"); state.learning=true; state.solved=0; state.learned.clear();
   state.keys.clear(); state.codeKeys.clear(); state.submitted.clear(); state.seen.clear(); state.won=false; cam.x=0; cam.z=6;
   learningScrolls.forEach(s=>{s.found=false;s.group.visible=true;});
   start(); banner(language==="python"?"Welcome to the Emerald Grove":"Welcome to the Crystal Citadel",`Your ${language.toUpperCase()} journey begins. Find the glowing scrolls.`);
@@ -416,6 +417,7 @@ function startLearning(language){
 $("pythonStart").onclick=()=>startLearning("python");
 $("goStart").onclick=()=>startLearning("go");
 $("guest").onclick = () => {
+  state.language="go"; pythonRealmDecor.forEach(g=>g.visible=false); goRealmDecor.forEach(g=>g.visible=true);
   state.learning=false;
   state.address = "practice-player"; // deterministic local practice values
   state.save = false; state.solved = 0; start();
