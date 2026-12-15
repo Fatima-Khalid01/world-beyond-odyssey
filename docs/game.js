@@ -123,6 +123,8 @@ function buildSpikeWheel(z, index) {
   wheel.rotation.y=Math.PI/2;
   rig.position.set(0,1.45,z);
   hazardWheels.push({rig,wheel,z,phase:index*1.7,lastHit:0});
+  // Narrow the approach with invisible collision boundaries: hugging either edge no longer bypasses the wheel.
+  solids.push([-6.5,z,5.7],[6.5,z,5.7]);
 }
 function ensureDamageUI(){
   if(damageOverlay)return;
