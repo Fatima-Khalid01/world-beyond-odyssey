@@ -269,7 +269,7 @@ const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 4.2;
 const hasKey = () => state.keys.has(state.solved);
 
 function collect() {
-  learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner('Paper accepted · '+s.label,'Read the lesson, then reach the gate for a short practice quiz.');}});
+  learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner('Paper accepted · '+s.label,'Your lesson is ready. Study it before the gate challenge.');openPuzzle();}});
   if (!state.learning) keyItems.forEach((k, i) => {
     if (i === state.solved && !state.keys.has(i) && near(k.x, k.z, 1.8)) {
       state.keys.add(i); beep([660,880,1320]);
@@ -339,7 +339,7 @@ function openPuzzle() {
   $("learningQuizStage").hidden = true;
   $("stageLabel").textContent = state.learning ? "PRACTICE QUIZ" : "LEARN";
   if(state.learning){
-    $("learnStage").hidden=true;$("challengeStage").hidden=true;$("learningQuizStage").hidden=false;
+    $("learnStage").hidden=false;$("challengeStage").hidden=true;$("learningQuizStage").hidden=true;
     const q=LEARNING_PATH[state.language || "go"][i];$("learningQuizQuestion").textContent=q.q;
     $("learningQuizAnswers").replaceChildren(...q.opts.map((label,n)=>{
       const b=button(label,()=>{
@@ -390,8 +390,9 @@ $("guest").onclick = () => {
 };
 $("check").onclick = check;
 $("toChallenge").onclick = () => {
-  $("learnStage").hidden = true; $("challengeStage").hidden = false;
-  $("stageLabel").textContent = "KNOWLEDGE CHECK"; $("answer").focus();
+  $("learnStage").hidden = true;
+  if(state.learning){$("learningQuizStage").hidden=false;$("stageLabel").textContent="PRACTICE QUIZ";}
+  else{$("challengeStage").hidden=false;$("stageLabel").textContent="KNOWLEDGE CHECK";$("answer").focus();}
 };
 $("close").onclick = closePuzzle;
 $("hintBtn").onclick = () => $("msg").textContent = CHAMBERS[state.solved].hint;
