@@ -386,6 +386,8 @@ function params(chamber, address) {
   let h = 0;
   for (let i = 0; i < address.length; i++) h = (h*31 + address.charCodeAt(i)) % 100003;
   h += chamber*17;
+  if(state.challenge && state.challengeLevel==="adventurous")
+    return [7 + h%13, 5 + Math.floor(h/7)%11];
   return [2 + h%7, 2 + Math.floor(h/7)%5];
 }
 
@@ -554,7 +556,7 @@ function frame(t) {
 try {
   await loadModels();
   buildWorld();
-  $("loading").textContent = ""; $("guest").disabled = $("pythonStart").disabled = $("goStart").disabled = false;
+  $("loading").textContent = ""; $("guest").disabled = $("pythonStart").disabled = $("goStart").disabled = $("pythonChallenge").disabled = $("goChallenge").disabled = false;
   requestAnimationFrame(frame);
 } catch (err) {
   $("loading").textContent = "Could not load the world. Refresh the page.";
