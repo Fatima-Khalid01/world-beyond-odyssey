@@ -218,7 +218,7 @@ function buildIsland(i) {
 
   const side = i%2 ? 1 : -1;                                       // the hidden key
   const kx = side*6.4, kz = z + 13;
-  const key = place("key", kx, 1.2, kz, 1.3); key.rotation.z = 0.3;
+  const key = place("key", kx, 1.2, kz, .82); key.rotation.z = 0.3;
   const light = beam(kx, kz, 0xffd45c, 10); light.material.opacity=0.28;
   const keyHalo=add(new THREE.TorusGeometry(1.05,.045,8,32),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.82}),kx,.12,kz);keyHalo.rotation.x=Math.PI/2;
   const keySpark=new THREE.PointLight(0xffd45c,2.2,9);keySpark.position.set(kx,2.2,kz);scene.add(keySpark);
