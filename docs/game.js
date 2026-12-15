@@ -7,7 +7,7 @@ const GAP = 26, N = CHAMBERS.length;
 const gateZ = i => -GAP*(i+1);
 const END = gateZ(N-1) - 30;   // great hall
 const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0,
-  keys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, learning:false, challenge:false, challengeLevel:"beginner", hintActive:false };
+  keys: new Set(), boxKeys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, learning:false, challenge:false, challengeLevel:"beginner", hintActive:false };
 const cam = { x: 0, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
 
@@ -94,21 +94,7 @@ function beam(x, z, c, h = 9) {
   return add(new THREE.CylinderGeometry(0.22, 0.38, h, 12, 1, true), new THREE.MeshBasicMaterial(
     { color: c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), x, h/2, z);
 }
-function bridge(z, length, pink = false) {
-  const deckMat=matte(pink?0xe8a8ce:0xd8c5a7), railMat=matte(pink?0xf6c7e3:0xc9b58e);
-  const deck=add(new THREE.BoxGeometry(5.2,.28,length),deckMat,0,.12,z);
-  deck.receiveShadow=true;
-  for(const side of [-1,1]){
-    add(new THREE.BoxGeometry(.22,.62,length),railMat,side*2.55,.43,z);
-    for(let p=-length/2;p<=length/2;p+=2.8){
-      add(new THREE.BoxGeometry(.28,1,.28),railMat,side*2.55,.5,z+p);
-    }
-  }
-  for(let p=-length/2;p<=length/2;p+=3.2)
-    add(new THREE.BoxGeometry(5.15,.08,.18),matte(pink?0xffd9ed:0xf1dfbd),0,.29,z+p);
-}
-
-const gates = [], keyItems = [], coins = [], spin = [], flames = [], learningScrolls = [];
+const gates = [], keyItems = [], keyBoxes = [], coins = [], spin = [], flames = [], learningScrolls = [];
 const pythonRealmDecor = [], goRealmDecor = [];
 let treasureGlow;
 const GROUND = [0x4f8f6a, 0x5ea35c, 0x8a8f74, 0x3f7d5c, 0x9a8570, 0x6d78a8, 0x8a6f96, 0x7b7fa8];
@@ -136,8 +122,18 @@ function buildIsland(i) {
   const side = i%2 ? 1 : -1;                                       // the hidden key
   const kx = side*6.4, kz = z + 13;
   const key = place("key", kx, 1.2, kz, 1.3); key.rotation.z = 0.3;
-  const light = beam(kx, kz, 0xffb5d8, 7);
+  const light = beam(kx, kz, 0xffd45c, 7);
   keyItems.push({ x: kx, z: kz, key, light });
+  // A second key is waiting inside a nearby treasure box.
+  const bx=-side*6.4, bz=z+13;
+  const box=new THREE.Group();
+  const base=add(new THREE.BoxGeometry(1.5,.82,1.1),matte(0x8a5429),0,.48,0,box);
+  const lid=add(new THREE.BoxGeometry(1.58,.42,1.16),matte(0xe2b34f),0,1.08,0,box);
+  const band=add(new THREE.BoxGeometry(.18,1.25,1.2),matte(0xffd66e),0,.72,0,box);
+  box.position.set(bx,0,bz); scene.add(box);
+  const boxGlow=beam(bx,bz,0xffd45c,4);
+  keyBoxes.push({x:bx,z:bz,group:box,lid,light:boxGlow,opened:false});
+
   for (let k = 0; k < 5; k++) {                                    // coins
     const x = Math.sin(k*1.7+i)*3.2, cz = z + 4 + k*4.2;
     const m = new THREE.Group(); m.position.set(x, 0.9, cz); scene.add(m);
@@ -249,9 +245,6 @@ function buildWorld() {
   buildLearningScrolls();
   for (const s of [-1,1]) { prop("tree_single_A", s*6, 3, 4, s, 0.6); prop("tree_single_B", s*6.5, 9, 3.4, s, 0.6); }
   for (let i = 0; i < N; i++) buildIsland(i);
-  // Wide fantasy bridges visibly connect the starting island and every realm.
-  bridge(-3.5,16,false);
-  for(let i=0;i<N-1;i++) bridge(gateZ(i),13,false);
   buildHall();
   for (let k = 0; k < 20; k++) {                                   // far islands, mountains and clouds
     const x = (k%2?1:-1)*(34+rnd(k)*50), z = 10 - k*14, y = -4 + rnd(k+9)*10;
@@ -274,7 +267,7 @@ function beep(notes, type = "sine") {
 }
 
 // ---- play ----
-let bannerTimer;
+let bannerTimer, pendingInteraction=null;
 function banner(title, text) {
   $("banner").innerHTML = ""; const b = document.createElement("b"); b.textContent = title;
   const s = document.createElement("span"); s.textContent = text; $("banner").append(b, s);
@@ -284,18 +277,18 @@ function banner(title, text) {
 function openGate(i) { beep([392,523,659,784,988]); banner(state.learning ? "Learning gate opened" : "The ancient gate awakens", i+1 < N ? "The passage is open. Jump across to the next realm." : "The great palace awaits."); }
 function showGatePanel(){
  state.open=true; $("gateFeedback").textContent="Submit both keys to awaken the gate.";
- $("slotOne").disabled=!state.keys.has(state.solved); $("slotTwo").disabled=!state.codeKeys.has(state.solved);
- $("slotOne").textContent=state.submitted.has("hidden")?"✓ Hidden key submitted":"✧ Submit hidden key";
- $("slotTwo").textContent=state.submitted.has("code")?"✓ Code key submitted":"✧ Submit code key";
+ $("slotOne").disabled=!state.keys.has(state.solved); $("slotTwo").disabled=!state.boxKeys.has(state.solved);
+ $("slotOne").textContent=state.submitted.has("hidden")?"✓ Golden key submitted":"✧ Submit golden key";
+ $("slotTwo").textContent=state.submitted.has("box")?"✓ Box key submitted":"✧ Submit box key";
  $("gatePanel").hidden=false;
 }
 function submitGateKey(which){
  if(which==="hidden"&&!state.keys.has(state.solved))return;
- if(which==="code"&&!state.codeKeys.has(state.solved))return;
+ if(which==="box"&&!state.boxKeys.has(state.solved))return;
  state.submitted.add(which); beep(which==="hidden"?[523,659]:[784,988,1174]);
- $(which==="hidden"?"slotOne":"slotTwo").textContent="✓ "+(which==="hidden"?"Hidden":"Code")+" key submitted";
+ $(which==="hidden"?"slotOne":"slotTwo").textContent="✓ "+(which==="hidden"?"Golden":"Box")+" key submitted";
  $(which==="hidden"?"slotOne":"slotTwo").disabled=true;
- if(state.submitted.has("hidden")&&state.submitted.has("code")){
+ if(state.submitted.has("hidden")&&state.submitted.has("box")){
    $("gateFeedback").textContent="Both seals resonate… the gate is opening!";
    beep([392,494,587,784,988,1174]);
    const gate=gates[state.solved]; if(gate){gate.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=0.04;});gate.position.y=-7;}
@@ -326,12 +319,15 @@ const hasKey = (i = state.solved) => state.keys.has(i);
 
 function collect() {
   learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner('Paper accepted · '+LEARNING_PATH[state.language || 'go'][s.index].label,'Your lesson is ready. Study it before the gate challenge.');openPuzzle();}});
-  if (!state.learning) keyItems.forEach((k, i) => {
-    if (i === state.solved && !state.keys.has(i) && near(k.x, k.z, 1.8)) {
-      state.keys.add(i); beep([660,880,1320]);
-      banner("Hidden key found", `Now find the code shrine and solve its challenge to earn the second key.`);
+  if (!state.learning && pendingInteraction===null) {
+    if(!state.keys.has(state.solved)){
+      const k=keyItems[state.solved];
+      if(k&&near(k.x,k.z,2.3)){ $("tip").textContent="Press E to pick up the golden key."; }
+    } else if(!state.boxKeys.has(state.solved)){
+      const b=keyBoxes[state.solved];
+      if(b&&near(b.x,b.z,2.8)){ $("tip").textContent="Press E to open the treasure box."; }
     }
-  });
+  }
   if (!state.learning) coins.forEach(c => {
     if (c.m.visible && near(c.x, c.z, 1.1)) { c.m.visible = false; state.coins++; beep([988,1318], "triangle"); }
   });
@@ -354,13 +350,13 @@ function hud() {
   $("count").textContent = `${state.solved}/${N}` + (state.save ? "" : " · practice");
   $("coins").textContent = state.coins;
   const goldLabel = $("goldLabel"); if (goldLabel) goldLabel.hidden = state.learning;
-  $("key").textContent = state.solved >= N ? "" : hasKey() ? "Key: found" : "Key: not found";
+  $("key").textContent = state.solved >= N ? "" : `Keys: ${state.keys.has(state.solved)?1:0}/2`;
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
   $("tip").textContent = !state.playing || state.open ? ""
     : state.won ? "You claimed the treasure. Well done!" : state.learning && state.solved < N && !state.learned.has(state.solved) ? "Find the glowing parchment on this island and study its lesson." : state.solved === N ? (state.learning ? "You completed the Go path. Open the final hall." : "Open the golden chest in the great hall.")
-    : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Press E for the "+CHAMBERS[state.solved].name+" practice quiz" : "Find this island’s glowing lesson scroll.") : (hasKey(state.solved) && state.codeKeys.has(state.solved) ? "Press E to submit both keys at the gate." : hasKey(state.solved) ? "Hidden key found. Find the code shrine and solve its challenge." : "Find the glowing key marker on this island."))
-    : hasKey() ? "Walk to the gate." : "Find the pink-gold key marker on this island.";
+    : nearGate() ? (state.learning ? (state.learned.has(state.solved) ? "Press E for the "+CHAMBERS[state.solved].name+" practice quiz" : "Find this island’s glowing lesson scroll.") : (state.keys.has(state.solved) && state.boxKeys.has(state.solved) ? (state.codeKeys.has(state.solved)?"Press E to submit both keys at the gate.":"Press E at the gate to solve its code challenge.") : state.keys.has(state.solved) ? "Follow the hint to the treasure box. Press E to open it, then A to take the key." : "Find the golden light. Press E to interact, then A to accept the key."))
+    : state.keys.has(state.solved) && state.boxKeys.has(state.solved) ? "Return to the gate and press E for the code challenge." : state.keys.has(state.solved) ? "Find the treasure box shown by the new hint. Press E, then A." : "Find the golden light. Press E, then A to accept the first key.";
 }
 
 
@@ -440,9 +436,25 @@ function check() {
     return;
   }
   $("msg").textContent = "Correct! The output is " + Number(answer) + ".";
-  if(state.learning){$("chain").replaceChildren(button("Continue", advance));}else{state.codeKeys.add(i);beep([659,784,988,1318]);$("msg").textContent="Code key earned! Take both keys to the gate."; $("chain").replaceChildren(button("Return to the gate", closePuzzle));}
+  if(state.learning){$("chain").replaceChildren(button("Continue", advance));}else{state.codeKeys.add(i);beep([659,784,988,1318]);$("msg").textContent="Code accepted! Return to the gate and submit both keys."; $("chain").replaceChildren(button("Return to the gate", closePuzzle));}
 }
 
+function showInteraction(kind){
+ pendingInteraction=kind;state.open=true;
+ $("interactionTitle").textContent=kind==="first"?"Golden Key":"Treasure Box";
+ $("interactionText").textContent=kind==="first"?"You found the golden key! Press A to accept it.":"The box is open. A second golden key is inside. Press A to collect it.";
+ $("interactionPanel").hidden=false;
+}
+function acceptInteraction(){
+ if(pendingInteraction==="first"){
+  state.keys.add(state.solved);keyItems[state.solved].key.visible=false;keyItems[state.solved].light.visible=false;
+  beep([660,880,1320]);banner("Golden key collected","A clue: look for the treasure box on the opposite side of this island.");
+ }else if(pendingInteraction==="box"){
+  state.boxKeys.add(state.solved);keyBoxes[state.solved].light.visible=false;
+  beep([784,988,1174]);banner("Second key collected","Return to the gate. Press E there and solve the coding challenge.");
+ }
+ pendingInteraction=null;state.open=false;$("interactionPanel").hidden=true;
+}
 function start() {
   cam.yaw = 0; state.playing = true; $("start").hidden = true; document.activeElement.blur();
   if(state.learning){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;});}
@@ -455,6 +467,11 @@ function setRealm(language){
  pythonRealmDecor.forEach(g=>g.visible=language==="python");
  goRealmDecor.forEach(g=>g.visible=language==="go");
  realmPaletteMeshes.forEach(({mesh,original})=>mesh.material.color.set(language==="go"?0xe6a4c9:original));
+ scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){
+   if(!o.userData.realmBaseColor)o.userData.realmBaseColor=o.material.color.clone();
+   o.material.color.copy(language==="go"?new THREE.Color(0xe6a4c9):o.userData.realmBaseColor);
+ }});
+
  scene.fog.color.set(language==="go"?0xe6a9c9:0xd98f9a);
  sun.color.set(language==="go"?0xffc4df:0xffd2a8);
  const hemi=scene.children.find(o=>o.isHemisphereLight);
@@ -462,7 +479,7 @@ function setRealm(language){
 }
 function startLearning(language){
   setRealm(language);state.challenge=false;state.learning=true; state.solved=0; state.learned.clear();
-  state.keys.clear(); state.codeKeys.clear(); state.submitted.clear(); state.seen.clear(); state.won=false; cam.x=0; cam.z=6;
+  state.keys.clear(); state.boxKeys.clear(); state.codeKeys.clear(); state.submitted.clear(); state.seen.clear(); state.won=false; cam.x=0; cam.z=6;
   learningScrolls.forEach(s=>{s.found=false;s.group.visible=true;});
   start(); banner(language==="python"?"Welcome to the Emerald Grove":"Welcome to the Pink Palace",`Your ${language.toUpperCase()} journey begins. Find the glowing scrolls.`);
 }
@@ -477,18 +494,13 @@ $("beginnerChallenge").onclick=()=>startChallenge(pendingChallengeLanguage,"begi
 $("advancedChallenge").onclick=()=>startChallenge(pendingChallengeLanguage,"adventurous");
 function startChallenge(language,level){
   setRealm(language);state.learning=false;state.challenge=true;state.challengeLevel=level;
-  state.solved=0;state.keys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;
+  state.solved=0;state.keys.clear();state.boxKeys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;
   state.address="challenge-"+language+"-"+level;state.save=false;cam.x=0;cam.z=6;
   $("difficulty").hidden=true;start();
   banner(level==="beginner"?"Beginner challenge":"Adventurous challenge",
     language.toUpperCase()+" · "+(level==="beginner"?"Build confidence with core logic.":"Solve tougher multi-step code trials."));
 }
-$("guest").onclick = () => {
-  setRealm("go");state.challenge=false;
-  state.learning=false;
-  state.address = "practice-player"; // deterministic local practice values
-  state.save = false; state.solved = 0; start();
-};
+
 $("check").onclick = check;
 $("toChallenge").onclick = () => {
   $("learnStage").hidden = true;
@@ -499,22 +511,35 @@ $("close").onclick = closePuzzle;
 $("hintBtn").onclick = () => $("msg").textContent = CHAMBERS[state.solved].hint;
 
 $("again").onclick = () => location.reload();
-$("slotOne").onclick=()=>submitGateKey("hidden"); $("slotTwo").onclick=()=>submitGateKey("code");
+$("slotOne").onclick=()=>submitGateKey("hidden"); $("slotTwo").onclick=()=>submitGateKey("box");
+$("acceptInteraction").onclick=acceptInteraction;
+$("cancelInteraction").onclick=()=>{pendingInteraction=null;state.open=false;$("interactionPanel").hidden=true;};
 $("gateClose").onclick=()=>{$("gatePanel").hidden=true;state.open=false;};
-function returnToWorlds(){state.playing=false;state.open=false;$("puzzle").hidden=true;$("gatePanel").hidden=true;$("win").hidden=true;$("hud").hidden=true;$("start").hidden=false;}
+function returnToWorlds(){state.playing=false;state.open=false;pendingInteraction=null;$("interactionPanel").hidden=true;$("puzzle").hidden=true;$("gatePanel").hidden=true;$("win").hidden=true;$("hud").hidden=true;$("start").hidden=false;}
 $("exitGame").onclick=returnToWorlds; $("exitWin").onclick=returnToWorlds;
 
 addEventListener("keydown", e => {
   if (e.code === "Escape") { if (!$("puzzle").hidden) closePuzzle(); else if (!$("gatePanel").hidden) { $("gatePanel").hidden=true; state.open=false; } else if(state.playing){returnToWorlds();} return; }
-  if (state.open) { if (e.code === "Enter" && !$("puzzle").hidden) check(); return; }
+  if (state.open) {
+    if(e.code==="KeyA" && !$("interactionPanel").hidden){e.preventDefault();acceptInteraction();}
+    else if (e.code === "Enter" && !$("puzzle").hidden) check();
+    return;
+  }
   keys[e.code] = true;
   if (!state.playing) return;
   if (e.code === "KeyH" && !state.learning) { state.hintActive=true; banner("A clue appears", "Look for the pink-gold key marker on this island."); setTimeout(()=>state.hintActive=false,5000); }
+  if(e.code==="KeyE" && !state.learning && state.solved<N){
+    const k=keyItems[state.solved], b=keyBoxes[state.solved];
+    if(!state.keys.has(state.solved) && k && near(k.x,k.z,2.3)){e.preventDefault();showInteraction("first");return;}
+    if(state.keys.has(state.solved) && !state.boxKeys.has(state.solved) && b && near(b.x,b.z,2.8)){
+      e.preventDefault();b.opened=true;b.lid.rotation.x=-0.9;b.lid.position.y=1.25; b.light.visible=false;showInteraction("box");return;
+    }
+  }
   if (e.code === "KeyE" && nearGate()) {
     e.preventDefault();
     if(state.learning){if(state.learned.has(state.solved))openPuzzle();}
-    else if(hasKey() && state.codeKeys.has(state.solved))showGatePanel();
-    else if(hasKey())openPuzzle();
+    else if(state.keys.has(state.solved)&&state.boxKeys.has(state.solved)&&state.codeKeys.has(state.solved))showGatePanel();
+    else if(state.keys.has(state.solved)&&state.boxKeys.has(state.solved))openPuzzle();
   }
 });
 addEventListener("keyup", e => keys[e.code] = false);
@@ -567,10 +592,10 @@ function frame(t) {
 try {
   await loadModels();
   buildWorld();
-  $("loading").textContent = ""; $("guest").disabled = $("pythonStart").disabled = $("goStart").disabled = $("pythonChallenge").disabled = $("goChallenge").disabled = false;
+  $("loading").textContent = ""; $("pythonStart").disabled = $("goStart").disabled = $("pythonChallenge").disabled = $("goChallenge").disabled = false;
   requestAnimationFrame(frame);
 } catch (err) {
   $("loading").textContent = "Could not load the world. Refresh the page.";
   console.error(err);
 }
-window.game = { state, cam, params, keyItems, END, gateZ };   // used by tests
+window.game = { state, cam, params, keyItems, keyBoxes, END, gateZ };   // used by tests
