@@ -7,7 +7,7 @@ const GAP = 26, N = CHAMBERS.length;
 const gateZ = i => -GAP*(i+1);
 const END = gateZ(N-1) - 30;   // great hall
 const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0, health: 3, invulnerableUntil: 0, hurtUntil: 0, wallTrialDone:false,
-  keys: new Set(), boxKeys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, learning:false, challenge:false, challengeLevel:"beginner", hintActive:false };
+  keys: new Set(), boxKeys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, offering:false, learning:false, challenge:false, challengeLevel:"beginner", hintActive:false };
 const cam = { x: 0, y: 2.3, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
 
@@ -461,7 +461,7 @@ function submitGateOffer(){
  $("gateFeedback").textContent="Offer accepted! Both keys and 5 gold coins have been placed into the royal lock. The riddle is awakening…";
  const lock=gateLocks[state.solved];
  if(lock){lock.children.forEach(o=>{if(o.material&&o.material.emissive)o.material.emissive.setHex(0x9b6418);});}
- $("gateSubmit").disabled=true;$("slotOne").textContent="✨ FIRST KEY · OFFERED";$("slotTwo").textContent="✨ CHEST KEY · OFFERED";$("gateCoinHave").textContent="−"+GATE_COIN_COST+" · OFFERED";$("key").textContent="✨ Keys offered";$("coins").textContent="✨";beep([523,659,784,988]);
+ state.offering=true;$("gateSubmit").disabled=true;$("slotOne").textContent="✨ FIRST KEY · OFFERED";$("slotTwo").textContent="✨ CHEST KEY · OFFERED";$("gateCoinHave").textContent="−"+GATE_COIN_COST+" · OFFERED";$("slotOne").classList.add("offering");$("slotTwo").classList.add("offering");beep([523,659,784,988]);
  const chapter=state.solved;
  setTimeout(()=>{if(state.gatePanelChapter!==chapter||state.solved!==chapter)return;$("gatePanel").hidden=true;showTrial("gate",chapter);},850);
 }
@@ -600,9 +600,9 @@ function collect() {
 function hud() {
   $("hud").hidden = !state.playing;
   $("count").textContent = `${state.solved}/${N}` + (state.save ? "" : " · practice");
-  $("coins").textContent = state.coins;
+  $("coins").textContent = state.offering ? "✨" : state.coins;
   const goldLabel = $("goldLabel"); if (goldLabel) goldLabel.hidden = state.learning;
-  $("key").textContent = state.solved >= N ? "" : `${state.keys.has(state.solved)?"🔑":"🔒"} ${state.boxKeys.has(state.solved)?"🔑":"🔒"}  Keys`;
+  $("key").textContent = state.solved >= N ? "" : state.offering ? "✨ Keys offered" : `${state.keys.has(state.solved)?"🔑":"🔒"} ${state.boxKeys.has(state.solved)?"🔑":"🔒"}  Keys`;
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
   $("tip").textContent = !state.playing || state.open ? ""
@@ -671,7 +671,7 @@ function openPuzzle() {
   $("puzzle").hidden = false;
 }
 function closePuzzle() { state.open = false; $("puzzle").hidden = true; }
-function advance() { state.gatePanelChapter=-1; state.solved++; if(!state.learning) state.coins += 10;saveLocalProgress();closePuzzle(); openGate(state.solved-1); }
+function advance() { state.offering=false;$("slotOne").classList.remove("offering");$("slotTwo").classList.remove("offering");state.gatePanelChapter=-1; state.solved++; if(!state.learning) state.coins += 10;saveLocalProgress();closePuzzle(); openGate(state.solved-1); }
 
 function button(label, action) {
   const b = document.createElement("button");
