@@ -101,6 +101,7 @@ function beam(x, z, c, h = 9) {
     { color: c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), x, h/2, z);
 }
 const gates = [], gateLocks = [], keyItems = [], keyBoxes = [], coins = [], spin = [], flames = [], learningScrolls = [];
+const keyCollecting = new Map();
 const palaceDoors = []; let palaceDoorProgress = 0, palaceDoorTarget = 0, palaceBlocker = -1;
 const hazardWheels = [], flyingBats = [], batMixers = []; let batTemplate=null, damageOverlay, healthHud;
 const pythonRealmDecor = [], goRealmDecor = [], pythonCommonDecor = [];
@@ -202,7 +203,7 @@ function buildIsland(i) {
   const light = beam(kx, kz, 0xffd45c, 10); light.material.opacity=0.28;
   const keyHalo=add(new THREE.TorusGeometry(1.05,.045,8,32),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.82}),kx,.12,kz);keyHalo.rotation.x=Math.PI/2;
   const keySpark=new THREE.PointLight(0xffd45c,2.2,9);keySpark.position.set(kx,2.2,kz);scene.add(keySpark);
-  keyItems.push({ x: kx, z: kz, key, light, halo:keyHalo, spark:keySpark, baseY:key.position.y });
+  keyItems.push({ x: kx, z: kz, key, light, halo:keyHalo, spark:keySpark, baseY:key.position.y, baseScale:key.scale.clone() });
   // A second key is waiting inside a nearby treasure box.
   const bx=-side*6.4, bz=z+13;
   const box=new THREE.Group();
@@ -601,7 +602,7 @@ function answerTrial(choice){
  if(!pendingTrial)return;
  const {stage,index,batRef}=pendingTrial;
  if(choice!==0){$("relicFeedback").textContent="Uh-oh! Not quite — try again.";wrongSound();return;}
-  if(stage==="key"){state.keys.add(index);const k=keyItems[index];k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;banner("First golden key collected!","Now follow the glowing trail to reveal the treasure chest.");beep([659,784,988,1318,1568]);}
+  if(stage==="key"){state.keys.add(index);keyCollecting.set(index,performance.now());banner("First golden key collected!","The key's golden light is drawn into the royal seal. Follow its trail to the treasure chest.");beep([659,784,988,1318,1568]);}
   else if(stage==="box"){state.boxKeys.add(index);const b=keyBoxes[index];b.opened=true;b.lid.rotation.x=-.9;b.lid.position.y=1.25;b.light.visible=false;b.halo.visible=false;b.spark.visible=false;banner("Treasure chest opened!","The second golden seal is yours.");beep([659,784,988,1318,1568]);}
  else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The gate is opening…";beep([659,784,988,1318,1568]);const lock=gateLocks[index];if(lock)lock.visible=false;const gate=gates[index];if(gate){gate.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=.04;});gate.position.y=-7;} $("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();return;}
  else if(stage==="bat"&&batRef){batRef.active=false;batRef.group.visible=false;state.batsCleared=(state.batsCleared||0)+1;banner("One bat driven away!","Keep moving — the remaining bats are still guarding the path.");beep([740,520,360]);}
@@ -864,11 +865,21 @@ function frame(t) {
   if(palaceBlocker>=0) solids[palaceBlocker][0]=palaceDoorProgress>.86?1000:0;
   keyBoxes.forEach((b,i)=>{b.group.visible=!state.learning&&i===state.solved&&state.keys.has(i)&&!state.boxKeys.has(i);});
    keyItems.forEach((k, i) => {
-     const active=!state.learning && i===state.solved && !state.keys.has(i);
+     const started=keyCollecting.get(i),fading=started!==undefined;
+     const active=!state.learning && i===state.solved && (!state.keys.has(i)||fading);
      k.key.visible=active;k.light.visible=active;k.halo.visible=active;k.spark.visible=active;
-     k.key.rotation.y=t/500;k.key.position.y=k.baseY+Math.sin(t/360+i)*.28;
-     k.halo.rotation.z=t/1500;k.halo.material.opacity=.48+.34*(.5+.5*Math.sin(t/260));
-     k.spark.intensity=1.4+1.2*(.5+.5*Math.sin(t/300));
+     k.key.rotation.y=t/500;
+     if(fading){
+       const p=Math.min(1,(performance.now()-started)/850),remain=1-p;
+       k.key.scale.copy(k.baseScale).multiplyScalar(Math.max(.001,remain));
+       k.key.position.y=k.baseY+Math.sin(t/360+i)*.18+p*1.25;
+       k.halo.material.opacity=.72*remain;k.spark.intensity=2.6*remain;
+       if(p>=1){keyCollecting.delete(i);k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;k.key.scale.copy(k.baseScale);}
+     }else{
+       k.key.scale.copy(k.baseScale);k.key.position.y=k.baseY+Math.sin(t/360+i)*.28;
+       k.halo.rotation.z=t/1500;k.halo.material.opacity=.48+.34*(.5+.5*Math.sin(t/260));
+       k.spark.intensity=1.4+1.2*(.5+.5*Math.sin(t/300));
+     }
    });
    keyBoxes.forEach((b,i)=>{const active=!state.learning&&i===state.solved&&!state.boxKeys.has(i);b.light.visible=active;b.halo.visible=active;b.spark.visible=active;b.halo.rotation.z=-t/1700;b.halo.material.opacity=.42+.3*(.5+.5*Math.sin(t/330));b.spark.intensity=1.2+1.1*(.5+.5*Math.sin(t/380));});
   spin.forEach(m => m.rotation.y = t/600);
