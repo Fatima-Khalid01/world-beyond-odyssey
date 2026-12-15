@@ -101,7 +101,8 @@ let treasureGlow;
 const GROUND = [0x4f8f6a, 0x5ea35c, 0x8a8f74, 0x3f7d5c, 0x9a8570, 0x6d78a8, 0x8a6f96, 0x7b7fa8];
 
 function buildIsland(i) {
-  const z = gateZ(i), mid = z + GAP/2, c = color(CHAMBERS[i].color);\n  const beforeGo = new Set(scene.children);
+  const z = gateZ(i), mid = z + GAP/2, c = color(CHAMBERS[i].color);
+  const beforeGo = new Set(scene.children);
   island(0, 0, mid, 12.6, 13, GROUND[i]);
   for (let k = 0; k < 13; k++) {                                   // stone path
     const t = add(new THREE.BoxGeometry(3.6, 0.12, 1.6), matte(k%2 ? 0xb9aeb8 : 0xa79cae), 0, 0.03, z + 1 + k*2);
