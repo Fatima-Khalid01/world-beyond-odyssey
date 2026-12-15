@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The World Beyond · Learning Odyssey</title>
+<title>The World Beyond: Odyssey · One World, Two Coding Paths</title>
 <style>
  *{box-sizing:border-box} body{margin:0;background:#120f2e;color:#f4f0ff;font:15px/1.55 "Segoe UI",system-ui,sans-serif;overflow:hidden}
  canvas{display:block;width:100vw;height:100vh;touch-action:none}
@@ -49,6 +49,17 @@
  .choice-art{font-size:38px;margin-bottom:10px;filter:drop-shadow(0 0 12px #ffda8b)}
  .choice-card h3{margin:0;color:#ffe2b8;font:600 21px Georgia,serif}.choice-card p{color:#d5cce9;min-height:48px}
  .choice-card button,.choice-card a.btn{width:100%;margin:8px 0 0;text-align:center}
+ .language-card{position:relative;overflow:hidden;min-height:225px;background:linear-gradient(145deg,#ffffff18,#ffffff05)}
+ .language-card:after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;right:-55px;top:-70px;filter:blur(2px);opacity:.24;pointer-events:none}
+ .python-card{border-color:#8ed7a766;background:linear-gradient(145deg,#245b4c88,#132c3caa)}
+ .python-card:after{background:#83ffc2;box-shadow:0 0 70px 35px #83ffc2}
+ .go-card{border-color:#85caff77;background:linear-gradient(145deg,#243c70aa,#21143faa)}
+ .go-card:after{background:#79dfff;box-shadow:0 0 70px 35px #79dfff}
+ .adventure-card{background:linear-gradient(145deg,#61417a88,#211b48aa);border-color:#d7b36d77}
+ .path-button{font-weight:700!important;border:0!important;color:#10152b!important}
+ .python-card .path-button{background:linear-gradient(100deg,#a8efc0,#54c6a0)!important}
+ .go-card .path-button{background:linear-gradient(100deg,#9ee7ff,#7c9cff)!important}
+ .adventure-card button{background:linear-gradient(100deg,#e8c77e,#c58a58)!important;color:#24172c!important;border:0!important;font-weight:700!important}
  #learnFirst{background:linear-gradient(100deg,#d7b36d,#a875c9);color:#21152a;border:0;font-weight:700}
  #guest{background:linear-gradient(100deg,#637edc,#9566ce);border:0;font-weight:700}
  #academy{width:min(900px,96vw);max-height:94vh;padding:24px;background:radial-gradient(ellipse at 50% 0%,#49376f,#1b153d 50%,#09091d);border:1px solid #d7b36d88;box-shadow:0 24px 80px #000b}
@@ -118,14 +129,14 @@
 
 <div id="start" class="panel">
  <div class="start-mark" aria-hidden="true">✦ 📜 ✦</div><h2>The World Beyond</h2>
- <p>A fantasy universe for learning programming through interactive lessons and challenges.<br>Choose your learning path.</p>
+ <p>One beautiful 3D universe. Two ways to master code. One unforgettable adventure.</p>
  <p id="loading">Building the world...</p>
  <div class="start-choices">
-  <section class="choice-card"><div class="choice-art">🌿 🐍</div><h3>Python Academy</h3><p>A calm, beginner-friendly coding path with lessons, output prediction, code writing and debugging.</p><a class="btn" href="./python.html">Enter Python Academy</a></section>
-  <section class="choice-card"><div class="choice-art">🔷 ⚙️</div><h3>Go Developer Lab</h3><p>A focused technical course for Go: types, loops, functions, slices, maps, pointers and interfaces.</p><a class="btn" href="./go.html">Enter Go Lab</a></section>
-  <section class="choice-card"><div class="choice-art">🗝️ 🏰</div><h3>3D Adventure</h3><p>Explore the floating islands, solve Go logic puzzles, find keys and open the fantasy gates.</p><button id="guest" disabled>Start the Adventure</button></section>
+  <section class="choice-card language-card python-card"><div class="choice-art">🌿 🐍 ✨</div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button" disabled>Begin Python Journey</button></section>
+  <section class="choice-card language-card go-card"><div class="choice-art">💎 ⚙️ 🌌</div><h3>Go Path</h3><p>Explore the Crystal Citadel. Master Go with logic trials, code puzzles and gates that unlock as you learn.</p><button id="goStart" class="path-button" disabled>Begin Go Journey</button></section>
+  <section class="choice-card adventure-card"><div class="choice-art">🗝️ 🏰 🌊</div><h3>Adventure Mode</h3><p>Explore the same 3D universe, discover hidden islands, solve mysteries and collect treasure.</p><button id="guest" disabled>Enter Adventure</button></section>
  </div>
- <p><small>Choose a language academy for a focused course, or explore the 3D adventure. No wallet, tokens or blockchain required.</small></p>
+ <p><small>Choose Python or Go inside this same game, or explore freely in Adventure Mode.</small></p>
  <input id="addr" hidden placeholder="g1..." autocomplete="off"><p id="startMsg" hidden></p><button id="enter" hidden disabled>Enter and save my progress</button>
  <p><small>3D Adventure controls: W A S D / arrows · Drag to look · Shift to run · E at a gate · B for discovered notes.</small></p>
 </div>
