@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const GAP = 26, N = CHAMBERS.length;
 const gateZ = i => -GAP*(i+1);
 const END = gateZ(N-1) - 30;   // great hall
-const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0, health: 3, invulnerableUntil: 0, hurtUntil: 0,
+const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0, health: 3, invulnerableUntil: 0, hurtUntil: 0, wallTrialDone:false,
   keys: new Set(), boxKeys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, learning:false, challenge:false, challengeLevel:"beginner", hintActive:false };
 const cam = { x: 0, y: 2.3, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
@@ -185,8 +185,10 @@ function buildIsland(i) {
   const side = i%2 ? 1 : -1;                                       // the hidden key
   const kx = side*6.4, kz = z + 13;
   const key = place("key", kx, 1.2, kz, 1.3); key.rotation.z = 0.3;
-  const light = beam(kx, kz, 0xffd45c, 7);
-  keyItems.push({ x: kx, z: kz, key, light });
+  const light = beam(kx, kz, 0xffd45c, 10); light.material.opacity=0.28;
+  const keyHalo=add(new THREE.TorusGeometry(1.05,.045,8,32),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.82}),kx,.12,kz);keyHalo.rotation.x=Math.PI/2;
+  const keySpark=new THREE.PointLight(0xffd45c,2.2,9);keySpark.position.set(kx,2.2,kz);scene.add(keySpark);
+  keyItems.push({ x: kx, z: kz, key, light, halo:keyHalo, spark:keySpark, baseY:key.position.y });
   // A second key is waiting inside a nearby treasure box.
   const bx=-side*6.4, bz=z+13;
   const box=new THREE.Group();
@@ -194,8 +196,10 @@ function buildIsland(i) {
   const lid=add(new THREE.BoxGeometry(1.58,.42,1.16),matte(0xe2b34f),0,1.08,0,box);
   const band=add(new THREE.BoxGeometry(.18,1.25,1.2),matte(0xffd66e),0,.72,0,box);
   box.position.set(bx,0,bz); scene.add(box);
-  const boxGlow=beam(bx,bz,0xffd45c,0.8); boxGlow.material.opacity=0.025;
-  keyBoxes.push({x:bx,z:bz,group:box,lid,light:boxGlow,opened:false});
+  const boxGlow=beam(bx,bz,0xffd45c,8); boxGlow.material.opacity=0.2;
+  const boxHalo=add(new THREE.TorusGeometry(1.35,.05,8,32),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.72}),bx,.1,bz);boxHalo.rotation.x=Math.PI/2;
+  const boxSpark=new THREE.PointLight(0xffd45c,1.8,8);boxSpark.position.set(bx,2,bz);scene.add(boxSpark);
+  keyBoxes.push({x:bx,z:bz,group:box,lid,light:boxGlow,halo:boxHalo,spark:boxSpark,opened:false});
 
   for (let k = 0; k < 5; k++) {                                    // coins
     const x = Math.sin(k*1.7+i)*3.2, cz = z + 4 + k*4.2;
@@ -508,8 +512,9 @@ function move(dt) {
   const now=performance.now();
   for(const h of hazardWheels){
     if(!h.cleared&&h.rig.visible!==false&&Math.abs(cam.z-h.z)<1.65&&Math.abs(cam.x-h.rig.position.x)<1.75&&now>h.lastHit){
-      h.lastHit=now+1900;hurt("A moving spiked iron wheel");
-      if(state.challenge&&state.challengeLevel==="adventurous"&&!state.open)showTrial("wheel",h.chapter);
+      h.lastHit=now+1900;
+      if(state.challenge&&state.challengeLevel==="adventurous"){beep([170,120],"sawtooth");showTrial("wheel",h.chapter);}
+      else hurt("A moving spiked iron wheel");
     }
   }
   if (state.solved < N && cam.z - gateZ(state.solved) < 2.5) cam.x = Math.max(-3, Math.min(3, cam.x));
