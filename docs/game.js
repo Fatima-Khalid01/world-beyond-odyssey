@@ -82,11 +82,13 @@ function place(name, x, y, z, height, rot = 0, parent = scene) {
   parent.add(g); return g;
 }
 const solids = [];                        // round colliders: [x, z, radius]
+const realmPaletteMeshes = [];
 const prop = (name, x, z, h, rot, r = 0.8) => { solids.push([x, z, r]); return place(name, x, 0, z, h, rot); };
 
 function island(x, y, z, r, depth, top) {
   const t = add(new THREE.CylinderGeometry(r, r*0.96, 0.8, 14), matte(top), x, y-0.4, z); t.receiveShadow = true;
-  add(new THREE.ConeGeometry(r*0.96, depth, 11), matte(0x55406a), x, y-0.8-depth/2, z).rotation.x = Math.PI;
+  const cone=add(new THREE.ConeGeometry(r*0.96, depth, 11), matte(0x55406a), x, y-0.8-depth/2, z);cone.rotation.x=Math.PI;
+  realmPaletteMeshes.push({mesh:t,original:top},{mesh:cone,original:0x55406a});
 }
 function beam(x, z, c, h = 9) {
   return add(new THREE.CylinderGeometry(0.22, 0.38, h, 12, 1, true), new THREE.MeshBasicMaterial(
@@ -448,7 +450,16 @@ function start() {
   for (let i = 0; i < state.solved; i++) { state.keys.add(i); state.seen.add(i); }
   if (state.solved > 0) cam.z = gateZ(state.solved-1) - 3;
 }
-function setRealm(language){state.language=language;pythonRealmDecor.forEach(g=>g.visible=language==="python");goRealmDecor.forEach(g=>g.visible=language==="go");}
+function setRealm(language){
+ state.language=language;
+ pythonRealmDecor.forEach(g=>g.visible=language==="python");
+ goRealmDecor.forEach(g=>g.visible=language==="go");
+ realmPaletteMeshes.forEach(({mesh,original})=>mesh.material.color.set(language==="go"?0xe6a4c9:original));
+ scene.fog.color.set(language==="go"?0xe6a9c9:0xd98f9a);
+ sun.color.set(language==="go"?0xffc4df:0xffd2a8);
+ const hemi=scene.children.find(o=>o.isHemisphereLight);
+ if(hemi){hemi.color.set(language==="go"?0xffd4e9:0xb9c4ff);hemi.groundColor.set(language==="go"?0x75415f:0x4a5a3a);}
+}
 function startLearning(language){
   setRealm(language);state.challenge=false;state.learning=true; state.solved=0; state.learned.clear();
   state.keys.clear(); state.codeKeys.clear(); state.submitted.clear(); state.seen.clear(); state.won=false; cam.x=0; cam.z=6;
