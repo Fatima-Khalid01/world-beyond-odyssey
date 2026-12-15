@@ -300,6 +300,22 @@ function buildHall() {
     }
   }
 
+  // A separate floating Sky Citadel is the post-treasure bonus realm.
+  const sky=new THREE.Group();scene.add(sky);goRealmDecor.push(sky);
+  const skyRock=new THREE.Mesh(new THREE.ConeGeometry(9.5,8,9),new THREE.MeshStandardMaterial({color:0x554d4d,roughness:1}));
+  skyRock.position.set(28,3.2,END-38);skyRock.rotation.x=Math.PI;sky.add(skyRock);
+  const skyTop=new THREE.Mesh(new THREE.CylinderGeometry(9.2,9.5,1.15,12),new THREE.MeshStandardMaterial({color:0x647a55,roughness:1}));
+  skyTop.position.set(28,7.2,END-38);sky.add(skyTop);
+  const skyStone=new THREE.Mesh(new THREE.CylinderGeometry(7.6,7.6,.18,12),new THREE.MeshStandardMaterial({color:0xcbbd9e,roughness:.7}));
+  skyStone.position.set(28,7.86,END-38);sky.add(skyStone);
+  for(let n=0;n<8;n++){
+    const a=n*Math.PI/4,x=28+Math.cos(a)*6.2,z=END-38+Math.sin(a)*6.2;
+    const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.35,.48,3.1,8),new THREE.MeshStandardMaterial({color:0xd0b98a,metalness:.25,roughness:.5}));
+    pillar.position.set(x,9.35,z);sky.add(pillar);
+    const flame=new THREE.PointLight(0xffc477,.7,8);flame.position.set(x,11,z);sky.add(flame);
+  }
+  const skyCore=new THREE.Mesh(new THREE.OctahedronGeometry(1.8,1),new THREE.MeshStandardMaterial({color:0xffd477,emissive:0x9b531b,emissiveIntensity:1.3,metalness:.5,roughness:.2}));
+  skyCore.position.set(28,11.2,END-38);sky.add(skyCore);
   // Grand walk-in Go palace: animated entrance, marble gallery, side alcoves and rear vault.
   const frontZ=END+16, backZ=END-48, midZ=(frontZ+backZ)/2;
   const stone=new THREE.MeshStandardMaterial({color:0xc6c0b2,roughness:.82});
