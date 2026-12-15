@@ -12,9 +12,9 @@ const cam = { x: 0, y: 2.3, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
 
 let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:true});}
+try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:false,powerPreference:"high-performance"});}
 catch(error){const loading=$("loading");if(loading)loading.textContent="WebGL could not start on this browser or device. Try updating your browser or using a device with WebGL support.";throw error;}
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = false; // Keep the 3D world smooth on integrated Intel graphics.
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 600);
@@ -22,7 +22,7 @@ camera.rotation.order = "YXZ";
 scene.fog = new THREE.Fog(0xd98f9a, 45, 170);
 scene.add(new THREE.HemisphereLight(0xb9c4ff, 0x4a5a3a, 1.5));
 const sun = new THREE.DirectionalLight(0xffd2a8, 2.4);
-sun.castShadow = true;
+sun.castShadow = false;
 sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, far: 90 });
 scene.add(sun, sun.target);
@@ -85,11 +85,9 @@ async function loadModels() {
     model.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
     models[name]=model;$("loading").textContent=`Building the world... ${Math.round(++done/all.length*100)}%`;
   }));
-  // Lightweight CC0 animated bat model; the game remains playable if this optional host is unavailable.
-  try {
-    const bat=await loader.loadAsync("https://tevy.dev/models/bat/v1/lod1.glb");
-    batTemplate=bat;
-  } catch(err) { console.warn("Optional animated bat asset could not be loaded:",err); }
+  // Load the optional bat in the background so a slow external asset cannot freeze game startup.
+  loader.load("https://tevy.dev/models/bat/v1/lod1.glb", bat=>{batTemplate=bat;}, undefined,
+    err=>console.warn("Optional animated bat asset could not be loaded:",err));
 }
 // Place a model so that it is `height` units tall and stands on y.
 function place(name, x, y, z, height, rot = 0, parent = scene) {
@@ -190,7 +188,7 @@ function buildIsland(i) {
   }
   gates.push(barrier);
   // A monumental antique padlock: iron body, raised brass frame, shackle and two deep keyholes.
-  const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.75,z-.34);
+  const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.75,z+.34); // Put the lock on the approach side, facing the player.
   const ironMat=new THREE.MeshStandardMaterial({color:0x252a30,metalness:.9,roughness:.29});
   const edgeMat=new THREE.MeshStandardMaterial({color:0xb18449,metalness:.88,roughness:.23,emissive:0x241506});
   const brassMat=new THREE.MeshStandardMaterial({color:0xe4bd72,metalness:.9,roughness:.2,emissive:0x382006});
@@ -818,7 +816,7 @@ function frame(t) {
   if (state.playing) collect(); else cam.yaw = Math.sin(t/5000)*0.2;
   const w = innerWidth, h = innerHeight, size = renderer.getSize(new THREE.Vector2());
   if (size.x !== w || size.y !== h) {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)); renderer.setSize(w, h, false);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.0)); renderer.setSize(w, h, false);
     camera.aspect = w/h; camera.updateProjectionMatrix();
   }
   camera.position.set(cam.x, cam.y||2.3, cam.z);
